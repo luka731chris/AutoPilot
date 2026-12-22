@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <!-- AutoPilot v47.21: durable learned event rules + stable UID overrides + whole-day ride feasibility + immutable final snapshots -->
-<title>AutoPilot — Family Logistics Planner v57.23-CANDIDATE</title>
+<title>AutoPilot — Family Logistics Planner v57.24-CANDIDATE</title>
 <style>
 :root{
   --bg:#f5f7fa;--card:#fff;--text:#18212b;--muted:#6b7280;--line:#d8dee8;
@@ -1255,10 +1255,10 @@ body>.app-shell,body>.brand-watermark{display:none!important}
 #v500App .v507-event .ap-editday-actions button{display:inline-flex!important;visibility:visible!important;opacity:1!important;padding:8px 10px;min-height:34px;font:700 10px/1.25 system-ui,sans-serif;background:#f2f6f9;border:1px solid #b9cbd8;border-radius:7px;color:#1c354a;cursor:pointer}
 #v500App .v507-event .ap-editday-actions button.active{background:#deeee6;border-color:#77aa92;color:#154c36}
 #v500App .v507-event{overflow:visible!important}
-</style><meta name="autopilot-build" content="v57.23-SUITE-INTEGRITY-20261221">
+</style><meta name="autopilot-build" content="v57.24-CALENDAR-SWITCHES-20261222">
 <script data-module="00_release_identity.js">
 (()=>{'use strict';
-const release=Object.freeze({version:'v57.23-CANDIDATE',build:'SUITE-INTEGRITY-20261221',label:'AutoPilot v57.23-CANDIDATE'});
+const release=Object.freeze({version:'v57.24-CANDIDATE',build:'CALENDAR-SWITCHES-20261222',label:'AutoPilot v57.24-CANDIDATE'});
 function apply(){document.title='AutoPilot — Family Logistics Planner '+release.version;
  document.querySelectorAll('.v510-wordmark small').forEach(e=>{const v='Family Logistics Planner · '+release.version;if(e.textContent!==v)e.textContent=v});
  document.querySelectorAll('.v500-brand span').forEach(e=>{if(/^v\d/.test(e.textContent||''))e.textContent=release.version});
@@ -1616,14 +1616,20 @@ TeamSnap | webcal://…" rows="5" style="margin-top:8px;min-height:100px"></text
 <input accept=".ics,.csv,.zip,text/calendar,text/csv,application/zip" id="activityFile" multiple="" style="display:none" type="file"/>
 </div>
 </div>
-<div style="margin-top:12px">
-<div class="calendar-source-title"><span>Calendar sources</span><span class="small muted" id="calendarSourceCount"></span></div>
+<div id="ap24CalendarList" style="margin-top:12px">
+<div class="calendar-source-title"><span>Connected calendars</span><span class="small muted" id="calendarSourceCount"></span></div>
 <div class="calendar-source-list" id="savedCalendarLinks"></div>
+<form id="ap24AddForm" class="ap24-add">
+ <h3>Add a team calendar</h3>
+ <label>Calendar subscription link<input type="text" inputmode="url" id="ap24CalendarUrl" placeholder="Paste webcal:// or https:// link" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+ <details><summary>Name or child (optional)</summary><label>Team name<input id="ap24CalendarName" placeholder="e.g. Sam · Soccer" maxlength="100"></label><label>Child<select id="ap24CalendarChild"><option value="">Auto detect</option><option value="Oldest">Oldest</option><option value="Middle">Middle</option><option value="Youngest">Youngest</option></select></label></details>
+ <button type="submit" class="primary" id="ap24AddBtn">Add &amp; turn on</button>
+</form>
 <div class="small muted" id="importStatus" style="margin-top:9px">No calendar source imported yet.</div>
 <div class="gateway-callout" style="margin-top:10px">
 <strong>Event refresh on this device</strong>
 <div class="small muted" id="startupCalendarSyncStatus" style="margin-top:3px">
-            AutoPilot refreshes every saved calendar once when the app opens and again immediately before Generate.
+            AutoPilot refreshes active calendars automatically when the app opens and before Generate.
           </div>
 <div class="calendar-sync-summary" id="calendarSyncSummary"></div>
 <div class="calendar-actions" style="margin-top:7px">
@@ -1997,7 +2003,7 @@ async function background(){throw Error('Background calendar sync is retired. Re
 async function claim(value){let code=String(value||'').trim();if(code.includes('#suite-connect='))code=decodeURIComponent(code.split('#suite-connect=')[1].split('&')[0]);let data;try{data=JSON.parse(atob(code))}catch{throw Error('Paste the connection link or code from your connected device.')}if(!/^https:\/\//.test(data.endpoint||'')||!/^[a-f0-9]{48}$/.test(data.token||''))throw Error('Invalid connection code');const r=await fetch(data.endpoint+'/suite/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:data.token})});const b=await r.json();if(!r.ok)throw Error(b.error||'Could not connect');delete b.backgroundEndpoint;delete b.backgroundKey;localStorage.setItem(LOCAL,JSON.stringify(b));adapter.applyConnection(b);await adapter.connected?.();await check();return b}
 async function savePreferences(patch){const latest=await api('/suite/preferences'),b=await api('/suite/preferences',{method:'PUT',body:JSON.stringify({preferences:patch,baseUpdatedAt:latest.updatedAt||0})});prefsStamp=b.updatedAt;adapter.preferencesChanged?.(b.value);return b}
 async function createLink(target){const c={...read(),...adapter.getConnection()},prefs=adapter.getPreferences();const b=await api('/suite/pair/create',{method:'POST',body:JSON.stringify({targetURL:target==='phone'?prefs.phoneURL:prefs.plannerURL})});const el=document.getElementById('suitePairOutput');el.hidden=false;el.textContent=b.link||b.code;try{await navigator.clipboard.writeText(b.link||b.code);document.getElementById('suiteConnectionMessage').textContent='Private connection link copied. Open or paste it on the other device within 15 minutes.'}catch{document.getElementById('suiteConnectionMessage').textContent='Copy this private code and paste it on the other device within 15 minutes.'}return b}
-async function check(){if(checking||!adapter)return;checking=true;const label=document.getElementById('suiteConnectionStatus');try{status=await api('/suite/status');const pref=await api('/suite/preferences');prefsStamp=pref.updatedAt||0;if(pref.value)adapter.preferencesChanged?.(pref.value);if(label)label.textContent=status.suiteVersion==='2026.12.21.75'?'Worker contract verified · connected':'Connected · reported contract differs from this candidate';const wall=status.wall,stamp=Number(wall?.lastStateAt||wall?.ts||0),version=wall?.version;const detail=document.getElementById('suiteConnectionDetail');if(detail)detail.textContent=['AutoPilot v57.23-CANDIDATE','Worker '+(status.suiteVersion||'unknown'),status.agendaUpdatedAt?'Agenda synced '+new Date(status.agendaUpdatedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'No shared agenda published yet',version?'Wall last reported '+version:'Wall has not reported yet',stamp?'Wall last reported '+new Date(stamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''].filter(Boolean).join(' · ');adapter.statusChanged?.(status);}catch(e){if(label)label.textContent=navigator.onLine?'Needs attention · '+e.message:'Offline · saved information available'}finally{checking=false}}
+async function check(){if(checking||!adapter)return;checking=true;const label=document.getElementById('suiteConnectionStatus');try{status=await api('/suite/status');const pref=await api('/suite/preferences');prefsStamp=pref.updatedAt||0;if(pref.value)adapter.preferencesChanged?.(pref.value);if(label)label.textContent=status.suiteVersion==='2026.12.21.75'?'Worker contract verified · connected':'Connected · reported contract differs from this candidate';const wall=status.wall,stamp=Number(wall?.lastStateAt||wall?.ts||0),version=wall?.version;const detail=document.getElementById('suiteConnectionDetail');if(detail)detail.textContent=['AutoPilot v57.24-CANDIDATE','Worker '+(status.suiteVersion||'unknown'),status.agendaUpdatedAt?'Agenda synced '+new Date(status.agendaUpdatedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'No shared agenda published yet',version?'Wall last reported '+version:'Wall has not reported yet',stamp?'Wall last reported '+new Date(stamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''].filter(Boolean).join(' · ');adapter.statusChanged?.(status);}catch(e){if(label)label.textContent=navigator.onLine?'Needs attention · '+e.message:'Offline · saved information available'}finally{checking=false}}
 function mount(host,a){adapter=a;if(!host||document.getElementById('suiteConnections'))return;const h=document.createElement('section');h.id='suiteConnections';h.className='suite-card';h.innerHTML=`<div class="suite-heading"><h2>NONZERO devices &amp; shortcuts</h2><button type="button" id="suiteCheck">Check NONZERO status</button></div><p id="suiteConnectionStatus" role="status">Local mode · logging still works</p><p id="suiteConnectionDetail" class="suite-muted"></p><details><summary>Connect another device</summary><label>Connection link or code<input id="suitePairCode" autocomplete="off" type="password" placeholder="Paste from your connected device"></label><button id="suiteClaim" type="button">Connect this device</button><div class="suite-actions"><button type="button" id="suitePairPhone">Connect phone</button><button type="button" id="suitePairPlanner">Connect planner</button></div><p class="suite-muted">Links expire in 15 minutes. Use a separate link for each device.</p><p id="suitePairOutput" hidden class="suite-code"></p></details><details><summary>App shortcuts</summary><label>Phone app address<input id="suitePhoneURL" type="url" placeholder="https://…"></label><label>AutoPilot address<input id="suitePlannerURL" type="url" placeholder="https://…"></label><button type="button" id="suiteSaveLinks">Save shortcuts</button></details><p id="suiteConnectionMessage" role="status"></p>`;host.prepend(h);const prefs=a.getPreferences();for(const [id,k] of [['suitePhoneURL','phoneURL'],['suitePlannerURL','plannerURL']])document.getElementById(id).value=prefs[k]||'';const action=(id,fn)=>document.getElementById(id).onclick=async()=>{const b=document.getElementById(id);b.disabled=true;try{await fn()}catch(e){document.getElementById('suiteConnectionMessage').textContent=e.message}finally{b.disabled=false}};action('suiteCheck',check);action('suiteClaim',()=>claim(document.getElementById('suitePairCode').value).then(()=>{document.getElementById('suitePairCode').value='';document.getElementById('suiteConnectionMessage').textContent='Connected. Your saved workouts and approved plan are ready.'}));action('suitePairPhone',()=>createLink('phone'));action('suitePairPlanner',()=>createLink('planner'));action('suiteSaveLinks',()=>savePreferences({phoneURL:safeURL(document.getElementById('suitePhoneURL').value),plannerURL:safeURL(document.getElementById('suitePlannerURL').value)}).then(()=>{document.getElementById('suiteConnectionMessage').textContent='App shortcuts saved.'}));const fragment=location.hash;if(fragment.startsWith('#suite-connect=')){history.replaceState(null,'',location.pathname+location.search);claim(fragment.slice(15)).catch(e=>document.getElementById('suiteConnectionMessage').textContent=e.message)}else if(a.getConnection().endpoint)check();window.addEventListener('online',check);window.addEventListener('focus',check);setInterval(()=>{if(document.visibilityState==='visible'&&a.getConnection().endpoint)check()},300000)}
 function renderChanges(host,changes,request=background,onResolved=()=>adapter?.connected?.()){if(!host)return;host.innerHTML=changes.length?changes.map(c=>{const p=c.proposal||{},legs=p.transport||[],hasRide=legs.length>0,routeWarning=p.locationChanged?'Location changed. Confirm travel time before saving.':'Departure suggestions retain the previous travel buffer; confirm they still fit.';return `<article class="suite-change" data-change="${esc(c.id)}"><strong>${esc(c.title)} · ${c.kind==='canceled'?'Canceled':c.kind==='added'?'Added':'Changed'}</strong><p>${esc(c.feed)} · ${esc(c.date)}${c.before?' · '+esc(c.before.start)+'–'+esc(c.before.end||''):''}${c.after?' → '+esc(c.after.start)+'–'+esc(c.after.end||''):''}</p>${c.after?.location?'<p>'+esc(c.after.location)+'</p>':''}${c.kind==='canceled'?'<p>This removes the event and its rides from the approved agenda.</p>':`<details><summary>${hasRide?'Review driver and departure':'Set ride details'}</summary><p class="suite-muted">${esc(routeWarning)}</p><div class="suite-ride-fields">${(hasRide?legs:[{kind:'Drop',driver:'',departure24:''}]).map((l,i)=>`<div class="suite-ride" data-leg="${i}"><label>Ride<select class="suite-leg-kind"><option${l.kind==='Drop'?' selected':''}>Drop</option><option${l.kind==='Pickup'?' selected':''}>Pickup</option></select></label><label>Driver<input class="suite-leg-driver" value="${esc(l.driver||'')}" placeholder="Chris, Kira, or another ride"></label><label>Depart<input class="suite-leg-depart" type="time" value="${esc(l.departure24||'')}"></label></div>`).join('')}</div>${!hasRide?'<label><input class="suite-no-ride" type="checkbox"> No ride needed</label>':''}<label>Arrangement notes<input class="suite-ride-notes" maxlength="400" value="${esc(p.notes||'')}" placeholder="e.g. Will rides with Ben"></label></details>`}<div class="suite-actions"><button type="button" data-decision="apply">${c.kind==='canceled'?'Remove event and rides':hasRide&&!p.needsDeparture&&!p.locationChanged?'Apply suggested changes':'Save reviewed changes'}</button>${c.kind!=='canceled'?'<button type="button" data-decision="keep">Keep my arrangement</button>':''}</div><p class="suite-decision-status" role="status"></p></article>`}).join(''):'<p class="suite-muted">No calendar decisions waiting.</p>';host.querySelectorAll('[data-decision]').forEach(b=>b.onclick=async()=>{const row=b.closest('[data-change]'),c=changes.find(x=>x.id===row.dataset.change),message=row.querySelector('.suite-decision-status'),decision=b.dataset.decision;const noRide=row.querySelector('.suite-no-ride')?.checked===true,transport=noRide?[]:[...row.querySelectorAll('.suite-ride')].map(r=>({kind:r.querySelector('select').value,driver:r.querySelector('.suite-leg-driver').value.trim(),departure24:r.querySelector('.suite-leg-depart').value}));if(decision==='apply'&&c.kind!=='canceled'&&transport.some(l=>!l.driver||!l.departure24)){row.querySelector('details').open=true;message.textContent='Choose each driver and departure, or select No ride needed.';return}if(decision==='apply'&&c.proposal?.locationChanged&&!row.querySelector('details').open){row.querySelector('details').open=true;message.textContent='Confirm the departure time for the new location, then save.';return}row.querySelectorAll('button').forEach(x=>x.disabled=true);try{await request('/changes/resolve',{method:'POST',body:JSON.stringify({id:c.id,decision,transport,noRide,notes:row.querySelector('.suite-ride-notes')?.value||''})});message.textContent='Saved and published.';await onResolved();const fresh=await request('/changes');renderChanges(host,fresh.changes||[],request,onResolved)}catch(e){message.textContent=e.message;row.querySelectorAll('button').forEach(x=>x.disabled=false)}})}
 async function refreshChanges(){if(changesBusy)return;const host=document.getElementById('suiteChangeList');if(!host)return;changesBusy=true;try{const b=await background('/changes');renderChanges(host,b.changes||[]);const count=document.getElementById('suiteChangeCount');if(count)count.textContent=b.changes?.length?`${b.changes.length} to review`:''}catch(e){host.textContent=e.message}finally{changesBusy=false}}
@@ -2041,6 +2047,7 @@ let __planStaleReason='';
 function markPlanStale(reason='Inputs changed'){
   __planStaleReason=reason;
   if(plans.length){
+    const manual=plans.filter(p=>!p.weekend&&p.manualOverride).map(p=>({date:p.dateStr,value:p.holiday?'__HOLIDAY__':p.onsite?p.site:'__REMOTE__'}));window.__savedWorkOverrides=[...new Map([...(window.__savedWorkOverrides||[]),...manual].map(x=>[x.date,x])).values()];
     plans=[];
     const results=$('results');
     if(results)results.style.display='none';
@@ -2284,7 +2291,7 @@ function setStartupCalendarSyncStatus(msg){
   const el=$('startupCalendarSyncStatus');if(el)el.textContent=msg;
 }
 async function refreshAllCalendarsCore({quiet=false,reason='manual'}={}){
-  const links=getSavedCalendarLinks();
+  const links=activeCalendarLinks();
   if(!links.length){
     setStartupCalendarSyncStatus('No saved web calendars yet.');
     renderCalendarSyncSummary();
@@ -2293,7 +2300,7 @@ async function refreshAllCalendarsCore({quiet=false,reason='manual'}={}){
   }
   let ok=0,failed=[];
   for(let i=0;i<links.length;i++){
-    const latest=getSavedCalendarLinks().find(x=>x.id===links[i].id)||links[i];
+    const latest=activeCalendarLinks().find(x=>x.id===links[i].id);if(!latest)continue;
     const name=latest.label||`Calendar ${i+1}`;
     if(!quiet)$('importStatus').textContent=`Refreshing ${i+1}/${links.length}: ${name}…`;
     const guidedStatus=$('v500RefreshStatus');
@@ -2307,7 +2314,7 @@ async function refreshAllCalendarsCore({quiet=false,reason='manual'}={}){
     }catch{failed.push(name)}
   }
   renderSavedCalendarLinks();renderCalendarSyncSummary();
-  const missing=getSavedCalendarLinks().filter(x=>x.lastStatus==='ok'&&Number(x.lastCount||0)>0&&Number(x.lastLoadedCount||0)===0);
+  const missing=activeCalendarLinks().filter(x=>x.lastStatus==='ok'&&Number(x.lastCount||0)>0&&Number(x.lastLoadedCount||0)===0);
   if(missing.length){
     const message='Feeds reachable but no planner activities loaded: '+missing.map(x=>x.label).join(', ')+'. Check event dates, calendar hygiene filters, and calendar roles.';
     const el=$('importStatus');if(el)el.textContent=message;
@@ -2334,7 +2341,7 @@ async function refreshCalendarsOnAppOpen(){
   }
 }
 async function refreshPrimaryFamilyCalendarForSchedule(){
-  const primary=getSavedCalendarLinks().find(x=>normalizeCalendarRole(x.role,x.kind)==='primaryFamily');
+  const primary=activeCalendarLinks().find(x=>normalizeCalendarRole(x.role,x.kind)==='primaryFamily');
   if(!primary)return {ok:false,reason:'none'};
   try{
     const ok=await importSharedCalendarLink(primary,false);
@@ -2347,7 +2354,7 @@ async function handlePlanningStartDateChange(){
   buildKiraRows();
   const cached=applyCachedKiraSchedule();
   saveCycle();
-  const savedCalendars=getSavedCalendarLinks();
+  const savedCalendars=activeCalendarLinks();
   if(savedCalendars.length){
     $('importStatus').textContent=cached?'Kira Schedule updated from saved detections; refreshing all calendars for this planning window…':'Refreshing all calendars for this planning window…';
     const result=await refreshAllCalendarsCore({quiet:true,reason:'window-change'});
@@ -2995,6 +3002,22 @@ function getSavedCalendarLinks(){
     return links;
   }catch{return[]}
 }
+function calendarEnabled(x){return x?.active!==false}
+function activeCalendarLinks(){return getSavedCalendarLinks().filter(calendarEnabled)}
+function calendarRowMatches(row,link,links=getSavedCalendarLinks()){
+ const id=row.calendarId||row.dataset?.calendarId||'',source=row.source||row.dataset?.source||'';
+ if(id)return id===link.id;
+ return source===sourceLabelFor(link)&&links.filter(x=>sourceLabelFor(x)===source).length===1;
+}
+function calendarEventEnabled(row,links=getSavedCalendarLinks()){return !links.some(x=>!calendarEnabled(x)&&calendarRowMatches(row,x,links))}
+function prunePausedCalendarRows(links){
+ const body=$('activityBody');if(!body)return;
+ for(const l of links.filter(x=>!calendarEnabled(x))){
+  const rows=[...body.children].filter(r=>calendarRowMatches(r,l,links));
+  if(rows.length){const key='autopilot.pausedCalendarRows.'+l.id;try{storageSet(key,JSON.stringify({savedAt:new Date().toISOString(),rows:rows.map(r=>({...rowToCalendarEvent(r),homeDrive:+r.querySelector('.a-home-drive')?.value||20,drop:r.querySelector('.a-drop')?.value||'',pick:r.querySelector('.a-pick')?.value||'',reviewDecisionAt:r.dataset.reviewDecisionAt||'',reviewDecisionSource:r.dataset.reviewDecisionSource||''}))}))}catch(e){console.warn('Calendar archive failed',e);continue}rows.forEach(r=>r.remove())}
+  if(links.filter(x=>sourceLabelFor(x)===sourceLabelFor(l)).length===1)clearKiraScheduleCacheForSource(sourceLabelFor(l));
+ }
+}
 function enforceSinglePrimary(links,preferredId=''){
   const primaries=links.filter(x=>normalizeCalendarRole(x.role,x.kind)==='primaryFamily');
   if(primaries.length<=1)return links;
@@ -3003,11 +3026,11 @@ function enforceSinglePrimary(links,preferredId=''){
 }
 function saveCalendarLinks(links,preferredPrimaryId=''){
   links=enforceSinglePrimary(links,preferredPrimaryId);
-  storageSet(STORAGE_CAL_LINKS,JSON.stringify(links));renderSavedCalendarLinks();
+  const prior=getSavedCalendarLinks();const toggled=links.some(x=>prior.some(y=>y.id===x.id&&calendarEnabled(y)!==calendarEnabled(x)));storageSet(STORAGE_CAL_LINKS,JSON.stringify(links));prunePausedCalendarRows(links);renderSavedCalendarLinks();if(toggled){markPlanStale('Calendar subscriptions changed');scheduleAutosave();}
 
 }
 function sourceLabelFor(link){return `${link.source||'Calendar'}: ${link.label||'Shared calendar'}`}
-function sourceHealth(link){
+function sourceHealth(link){if(link.lastStatus==='pending')return {label:'Connecting / waiting',cls:'attention'};
   const age=link.lastRefresh?Date.now()-new Date(link.lastRefresh).getTime():Infinity;
   if(link.lastStatus==='ok'&&age<=12*60*60*1000)return {label:'Current',cls:'fresh'};
   if(link.lastStatus==='blocked')return {label:link.lastCount!=null?'Cached · Gateway needed':'Gateway needed',cls:'cached'};
@@ -3016,7 +3039,7 @@ function sourceHealth(link){
 }
 function renderCalendarSyncSummary(){
   const el=$('calendarSyncSummary');if(!el)return;
-  const links=getSavedCalendarLinks();let current=0,cached=0,gateway=0,error=0;
+  const links=activeCalendarLinks();let current=0,cached=0,gateway=0,error=0;
   links.forEach(x=>{
     const h=sourceHealth(x);
     if(x.lastStatus==='blocked')gateway++;
@@ -3024,20 +3047,22 @@ function renderCalendarSyncSummary(){
     else if(h.label.startsWith('Cached'))cached++;
     else error++;
   });
-  if(!links.length){el.textContent='No calendar links saved on this device. Use Calendar sync & test to retrieve the cloud link.';return}
+  if(!links.length){el.textContent='No active calendars. Switch on a saved feed or add a new link.';return}
   el.innerHTML=`<span class="sync-chip fresh">${current} current</span><span class="sync-chip cached">${cached} cached</span><span class="sync-chip gateway">${gateway} gateway needed</span><span class="sync-chip error">${error} attention</span>`;
 }
 
 function renderSavedCalendarLinks(){
-  const links=getSavedCalendarLinks(),el=$('savedCalendarLinks');$('calendarSourceCount').textContent=`${links.length} saved`;renderCalendarSyncSummary();
+  const links=getSavedCalendarLinks().sort((a,b)=>Number(calendarEnabled(b))-Number(calendarEnabled(a))||Number(b.role==='primaryFamily')-Number(a.role==='primaryFamily')||String(a.label).localeCompare(String(b.label))),el=$('savedCalendarLinks');$('calendarSourceCount').textContent=`${links.filter(calendarEnabled).length} active · ${links.filter(x=>!calendarEnabled(x)).length} off`;renderCalendarSyncSummary();
   setTimeout(()=>{if(typeof refreshSavedActivityLocationCalendarOptions==='function')refreshSavedActivityLocationCalendarOptions()},0);
   if(!links.length){el.innerHTML='<div class="small muted">No saved web calendar subscriptions yet. Uploads work immediately but browsers cannot reopen local files automatically on a future visit.</div>';return}
-  el.innerHTML=links.map((x,i)=>`<div class="calendar-source-item">
+  el.innerHTML=links.map((x,i)=>`<div class="calendar-source-item ap24-feed ${calendarEnabled(x)?'':'ap24-off'}">
     <div class="source-main">
-      <div class="source-name"><span class="calendar-status-dot ${x.lastStatus==='ok'?'ok':x.lastStatus==='bad'?'bad':'warn'}"></span>${esc(x.label||('Calendar '+(i+1)))}<span class="source-role-badge ${calendarRoleClass(x.role)}">${calendarRoleLabel(x.role)}</span><span class="source-health ${sourceHealth(x).cls}">${sourceHealth(x).label}</span><span class="provider-badge">${calendarProviderLabel(x.url)}</span></div>
+      <div class="source-name"><span class="calendar-status-dot ${x.lastStatus==='ok'?'ok':x.lastStatus==='bad'?'bad':'warn'}"></span>${esc(x.label||('Calendar '+(i+1)))}<span class="source-role-badge ${calendarRoleClass(x.role)}">${calendarRoleLabel(x.role)}</span><span class="source-health ${sourceHealth(x).cls}">${calendarEnabled(x)?sourceHealth(x).label:'Off · not imported'}</span><span class="provider-badge">${calendarProviderLabel(x.url)}</span></div>
       <div class="source-meta">${esc(x.source||'ICS')} · ${x.lastRefresh?`refreshed ${formatStamp(x.lastRefresh)}`:'not refreshed yet'}${x.lastCount!=null?` · ${x.lastCount} in date window`:''}${x.lastLoadedCount!=null?` · ${x.lastLoadedCount} loaded`:''}${x.lastMethod==='gateway'||x.lastMethod==='proxy'?' · Gateway':''}</div>
     </div>
-    <div class="calendar-actions" style="margin:0">
+    <div class="calendar-actions ap24-feed-controls" style="margin:0">
+      ${x.role==='primaryFamily'?' <span class="ap24-primary">Primary · always on</span>':`<button type="button" role="switch" aria-label="${esc(x.label||'Calendar')}" aria-checked="${calendarEnabled(x)}" class="ap24-switch" data-toggle-feed="${esc(x.id)}"><span class="ap24-knob"></span><span>${calendarEnabled(x)?'On':'Off'}</span></button>`}
+      <details class="ap24-feed-settings"><summary>Details</summary><div>
       <select class="source-role-select" data-role-id="${esc(x.id)}">
         <option value="primaryFamily"${x.role==='primaryFamily'?' selected':''}>Primary Family</option>
         <option value="team"${x.role==='team'?' selected':''}>Team Schedule</option>
@@ -3045,9 +3070,10 @@ function renderSavedCalendarLinks(){
         <option value="reference"${x.role==='reference'?' selected':''}>Reference / Other</option>
       </select>
       <select class="child-owner-select" data-child-owner-id="${esc(x.id)}"><option value="">Child: Auto detect</option><option value="Oldest"${x.childRole==='Oldest'?' selected':''}>${esc(childLabel('Oldest'))}</option><option value="Middle"${x.childRole==='Middle'?' selected':''}>${esc(childLabel('Middle'))}</option><option value="Youngest"${x.childRole==='Youngest'?' selected':''}>${esc(childLabel('Youngest'))}</option></select>
-      <button data-refresh-id="${esc(x.id)}">Refresh</button><button data-remove-id="${esc(x.id)}">Remove</button>
+      <button data-refresh-id="${esc(x.id)}" ${calendarEnabled(x)?'':'disabled'}>Refresh</button><button data-remove-id="${esc(x.id)}">Delete saved link</button></div></details>
     </div>
   </div>`).join('');
+  el.querySelectorAll('[data-toggle-feed]').forEach(b=>b.onclick=()=>setCalendarActive(b.dataset.toggleFeed,b.getAttribute('aria-checked')!=='true'));
   el.querySelectorAll('[data-role-id]').forEach(s=>s.onchange=()=>{
     const a=getSavedCalendarLinks(),x=a.find(y=>y.id===s.dataset.roleId);if(!x)return;
     if(s.value==='primaryFamily'){
@@ -3055,14 +3081,35 @@ function renderSavedCalendarLinks(){
       if(current&&!confirm(`Replace ${current.label} as the Primary Family Calendar? Only one calendar can drive Kira Schedule inference.`)){renderSavedCalendarLinks();return}
       a.forEach(y=>{if(y.id!==x.id&&normalizeCalendarRole(y.role,y.kind)==='primaryFamily')y.role='reference'});
     }
-    x.role=s.value;saveCalendarLinks(a,x.id);markPlanStale('Calendar source role changed');scheduleAutosave()
+    x.role=s.value;if(x.role==='primaryFamily')x.active=true;saveCalendarLinks(a,x.id);markPlanStale('Calendar source role changed');scheduleAutosave()
   });
   el.querySelectorAll('[data-child-owner-id]').forEach(sel=>sel.onchange=()=>{const a=getSavedCalendarLinks(),x=a.find(y=>y.id===sel.dataset.childOwnerId);if(!x)return;x.childRole=sel.value;saveCalendarLinks(a);reResolveCurrentActivities();markPlanStale('Calendar child mapping changed');scheduleAutosave()});
-  el.querySelectorAll('[data-refresh-id]').forEach(b=>b.onclick=()=>{const l=getSavedCalendarLinks().find(x=>x.id===b.dataset.refreshId);if(l)importSharedCalendarLink(l,false)});
-  el.querySelectorAll('[data-remove-id]').forEach(b=>b.onclick=()=>{const a=getSavedCalendarLinks();const x=a.find(y=>y.id===b.dataset.removeId);if(x&&confirm(`Remove ${x.label}? Imported rows already in this cycle will also be removed.`)){removeImportedRowsForSource(sourceLabelFor(x));saveCalendarLinks(a.filter(y=>y.id!==b.dataset.removeId));scheduleAutosave()}})
+  el.querySelectorAll('[data-refresh-id]').forEach(b=>b.onclick=()=>{const l=getSavedCalendarLinks().find(x=>x.id===b.dataset.refreshId);if(l&&calendarEnabled(l))importSharedCalendarLink(l,false)});
+  el.querySelectorAll('[data-remove-id]').forEach(b=>b.onclick=()=>{const a=getSavedCalendarLinks();const x=a.find(y=>y.id===b.dataset.removeId);if(x&&confirm(`Remove ${x.label}? Imported rows already in this cycle will also be removed.`)){removeImportedRowsForSource(sourceLabelFor(x),x.id);saveCalendarLinks(a.filter(y=>y.id!==b.dataset.removeId));scheduleAutosave()}})
 }
-function removeImportedRowsForSource(sourceName){
-  [...$('activityBody').children].filter(r=>r.dataset.source===sourceName).forEach(r=>r.remove());
+async function setCalendarActive(id,active){
+ const links=getSavedCalendarLinks(),l=links.find(x=>x.id===id);
+ if(!l||l.role==='primaryFamily'||calendarEnabled(l)===active)return false;
+ l.active=active;l.activationEpoch=(Number(l.activationEpoch)||0)+1;
+ if(active){l.lastStatus='pending';l.lastDataSignature='';}
+ saveCalendarLinks(links);markPlanStale('Calendar subscriptions changed');scheduleAutosave();
+ $('importStatus').textContent=active?l.label+' is on · connecting…':l.label+' is off. Saved link and rules retained. Generate a new plan to apply this change.';
+ if(!active){renderQuickPlanningReview();return true}
+ const ok=await importSharedCalendarLink(l,false);return ok;
+}
+function validTeamCalendarLink(raw){const normalized=normalizeCalendarUrl(raw);let u;try{u=new URL(normalized)}catch{throw Error('Paste a valid HTTPS or webcal calendar subscription link.')}if(u.protocol!=='https:'||u.username||u.password||normalized.length>4096)throw Error('Use an HTTPS or webcal subscription link without a username or password.');return normalized}
+async function addQuickCalendar(raw,label,childRole=''){
+ const url=validTeamCalendarLink(raw),links=getSavedCalendarLinks(),prior=links.find(x=>normalizeCalendarUrl(x.url)===url);
+ if(prior){if(!calendarEnabled(prior))return setCalendarActive(prior.id,true);$('importStatus').textContent=prior.label+' is already on. No duplicate was created.';return true}
+ if(links.length>=100)throw Error('Calendar limit reached. Delete an obsolete saved link in Details first.');
+ label=String(label||'').trim().slice(0,100)||calendarProviderLabel(url)+' calendar';
+ const base=label;let i=2;while(links.some(x=>x.label===label&&x.source==='Team Calendar'))label=base+' '+i++;
+ const l={id:'cal-'+crypto.randomUUID(),url,label,source:'Team Calendar',kind:'team',role:'team',childRole,active:true,lastStatus:'pending',activationEpoch:1};
+ saveCalendarLinks([...links,l]);markPlanStale('Calendar subscriptions changed');scheduleAutosave();return importSharedCalendarLink(l,false)
+}
+function removeImportedRowsForSource(sourceName,calendarId=''){
+  const link=calendarId?getSavedCalendarLinks().find(x=>x.id===calendarId):null;
+  [...$('activityBody').children].filter(r=>link?calendarRowMatches(r,link):r.dataset.source===sourceName).forEach(r=>r.remove());
   [...$('kiraBody').children].filter(r=>r.dataset.importedShiftSource===sourceName).forEach(r=>{
     if(r.dataset.manualShift==='true')return;
     delete r.dataset.importedShift;delete r.dataset.importedShiftSource;clearKiraConflict(r);
@@ -3137,7 +3184,7 @@ function transportTextHas(hay,keywords=[]){
 }
 function calendarLinkForEvent(event={}){
   const source=event.source||'';
-  return getSavedCalendarLinks().find(l=>sourceLabelFor(l)===source || source.includes(l.label||'__none__'))||null;
+  const links=getSavedCalendarLinks();return (event.calendarId&&links.find(l=>l.id===event.calendarId))||links.find(l=>sourceLabelFor(l)===source)||links.find(l=>source.includes(l.label||'__none__'))||null;
 }
 function transportClassification(event={},link=null){
   if(event.transportOverride && ['required','aware','info'].includes(event.transportOverride)){
@@ -3207,7 +3254,7 @@ function reclassifyCurrentActivities(){
 
 function processImportedRows(imported,sourceDescription,opts={}){
   const replaceSource=opts.replaceSource||'';
-  if(replaceSource)removeImportedRowsForSource(replaceSource);
+  if(replaceSource)removeImportedRowsForSource(replaceSource,opts.replaceCalendarId||'');
 
   const primarySignals=imported.filter(item=>item.calendarRole==='primaryFamily').map(item=>({date:item.date,shift:detectKiraShift(item.title,item.source)})).filter(x=>x.shift);
   if(replaceSource&&imported.some(x=>x.calendarRole==='primaryFamily')){
@@ -3235,6 +3282,9 @@ function processImportedRows(imported,sourceDescription,opts={}){
 }
 async function importSharedCalendarLink(linkObj,saveIfNew=true){
   const rawUrl=linkObj.url||'',url=normalizeCalendarUrl(rawUrl),label=(linkObj.label||'Shared calendar').trim(),source=linkObj.source||'ICS',kind=linkObj.kind||'team';
+  const startLink=getSavedCalendarLinks().find(x=>normalizeCalendarUrl(x.url)===url);
+  if(startLink&&!calendarEnabled(startLink))return false;
+  const validImport=()=>{const now=getSavedCalendarLinks().find(x=>normalizeCalendarUrl(x.url)===url);return startLink?!!now&&calendarEnabled(now)&&now.id===startLink.id&&(now.activationEpoch||0)===(startLink.activationEpoch||0):!now||calendarEnabled(now)};
   const apple=isApplePublicCalendarUrl(rawUrl);
   if(!/^https?:\/\//i.test(url)){
     $('importStatus').textContent='That text did not contain a calendar subscription URL.';
@@ -3244,6 +3294,7 @@ async function importSharedCalendarLink(linkObj,saveIfNew=true){
   $('importStatus').textContent=`Connecting ${label}…`;
   try{
     const fetched=await fetchCalendarWithFallbacks(rawUrl);
+    if(!validImport())return false;
     let links=getSavedCalendarLinks(),idx=links.findIndex(x=>normalizeCalendarUrl(x.url)===url);
     const existing=idx>=0?links[idx]:null;
     const effectiveId=(idx>=0?links[idx].id:linkObj.id)||('cal-'+Date.now()+'-'+Math.random().toString(36).slice(2,6));
@@ -3255,14 +3306,14 @@ async function importSharedCalendarLink(linkObj,saveIfNew=true){
     // A matching feed signature proves the upstream data is unchanged, not that this source's
     // rows are still present in the active planner. Rehydrate when the current window expects
     // events but none from this source are loaded (for example after changing planning windows).
-    const activeSourceRows=[...$('activityBody').children].filter(r=>r.dataset.source===sourceName&&inPlanningWindow(r.querySelector('.a-date')?.value||''));
+    const activeSourceRows=[...$('activityBody').children].filter(r=>calendarRowMatches(r,identityLink,[...links.filter(x=>x.id!==identityLink.id),identityLink])&&inPlanningWindow(r.querySelector('.a-date')?.value||''));
     // The upstream signature is not sufficient: verify the planner actually contains each
     // non-shift occurrence. A source can be healthy while its rows are absent.
     const inPlanner=new Set(activeSourceRows.map(r=>[r.querySelector('.a-date')?.value||'',r.querySelector('.a-start')?.value||'',r.querySelector('.a-title')?.value||''].join('|').toLowerCase()));
     const expectedRows=windowRows.filter(x=>!(identityLink.role==='primaryFamily'&&detectKiraShift(x.title,x.source)));
     const missingRows=expectedRows.filter(x=>!inPlanner.has([x.date,x.start,x.title].join('|').toLowerCase()));
     const needsRehydrate=missingRows.length>0;
-    const stats=(unchanged&&!needsRehydrate)?{total:windowRows.length,activityCount:activeSourceRows.length}:processImportedRows(rows,label,{replaceSource:sourceName});
+    const stats=(unchanged&&!needsRehydrate)?{total:windowRows.length,activityCount:activeSourceRows.length}:processImportedRows(rows,label,{replaceSource:sourceName,replaceCalendarId:effectiveId});
     const updated={...(idx>=0?links[idx]:{}),...linkObj,id:effectiveId,url:rawUrl.trim(),normalizedUrl:url,label,source,kind,role:identityLink.role,childRole:identityLink.childRole,lastDataSignature:sig,lastRefresh:new Date().toISOString(),lastCount:stats.total,lastLoadedCount:stats.activityCount??activeSourceRows.length,lastStatus:'ok',lastMethod:fetched.via,lastProvider:fetched.provider||calendarProvider(rawUrl),lastError:'',lastAttempts:fetched.attempts||[]};
     if(idx>=0)links[idx]=updated;else if(saveIfNew||linkObj.url)links.push(updated);
     saveCalendarLinks(links,updated.role==='primaryFamily'?updated.id:'');
@@ -3271,6 +3322,7 @@ async function importSharedCalendarLink(linkObj,saveIfNew=true){
     $('importStatus').textContent=(unchanged&&!needsRehydrate)?`${label} checked · no changes.`:needsRehydrate?`${label} refreshed · ${stats.total} planning-window events restored.`:`${label} connected · ${stats.total} planning-window events processed${fetched.via==='proxy'?' · automatic proxy used':''}.`;
     return true;
   }catch(err){
+    if(!validImport())return false;
     let links=getSavedCalendarLinks(),idx=links.findIndex(x=>normalizeCalendarUrl(x.url)===url);
     const updated={...(idx>=0?links[idx]:{}),...linkObj,id:(idx>=0?links[idx].id:linkObj.id)||('cal-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)),url:rawUrl.trim(),normalizedUrl:url,label,source,kind,role:normalizeCalendarRole(linkObj.role,kind),lastRefresh:new Date().toISOString(),lastStatus:apple?'needs-file':err.gatewayNeeded?'blocked':'bad',lastProvider:err.provider||calendarProvider(rawUrl),lastError:err.message,lastAttempts:err.attempts||[]};
     if(idx>=0)links[idx]=updated;else if(saveIfNew||linkObj.url)links.push(updated);
@@ -3302,7 +3354,8 @@ $('uploadMainCalendarBtn').onclick=()=>$('mainCalendarFile').click();$('mainCale
 $('chooseCalendarFilesBtn').onclick=()=>$('activityFile').click();$('activityFile').onchange=async e=>{await importCalendarFiles(e.target.files,'team');e.target.value=''};
 $('refreshAllCalendarsBtn').onclick=refreshAllCalendars;
 $('testAllCalendarSourcesBtn').onclick=async()=>{const r=await refreshAllCalendarsCore({quiet:false,reason:'diagnostic'});alert(`Calendar source test: ${r.ok}/${r.total} refreshed.${r.failed.length?'\nNeeds attention: '+r.failed.join(', '):'\nAll sources reachable.'}`)};
-$('addBulkCalendarLinksBtn').onclick=async()=>{const lines=$('bulkCalendarLinks').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!lines.length)return;let added=0;for(const line of lines){let label='Team calendar',url=line;if(line.includes('|')){const parts=line.split('|');label=parts.shift().trim()||label;url=parts.join('|').trim()}else{try{const u=new URL(normalizeCalendarUrl(url));label=u.hostname.replace(/^www\./,'')}catch{}}if(await importSharedCalendarLink({url,label,source:'Team Calendar',kind:'team',role:'team'},true))added++}$('bulkCalendarLinks').value='';$('importStatus').textContent=`Added/refreshed ${added}/${lines.length} calendar subscriptions.`};
+$('addBulkCalendarLinksBtn').onclick=async()=>{const lines=$('bulkCalendarLinks').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!lines.length)return;let added=0;for(const line of lines){let label='Team calendar',url=line;if(line.includes('|')){const parts=line.split('|');label=parts.shift().trim()||label;url=parts.join('|').trim()}else{try{const u=new URL(normalizeCalendarUrl(url));label=u.hostname.replace(/^www\./,'')}catch{}}if(await addQuickCalendar(url,label))added++}$('bulkCalendarLinks').value='';$('importStatus').textContent=`Added/refreshed ${added}/${lines.length} calendar subscriptions.`};
+$('ap24AddForm').onsubmit=async e=>{e.preventDefault();const b=$('ap24AddBtn');if(b.disabled)return;b.disabled=true;b.textContent='Connecting…';try{const raw=$('ap24CalendarUrl').value;const ok=await addQuickCalendar(raw,$('ap24CalendarName').value,$('ap24CalendarChild').value);if(ok||getSavedCalendarLinks().some(x=>normalizeCalendarUrl(x.url)===normalizeCalendarUrl(raw))){$('ap24CalendarUrl').value='';$('ap24CalendarName').value='';$('ap24CalendarChild').value='';}}catch(err){$('importStatus').textContent=err.message}finally{b.disabled=false;b.textContent='Add & turn on'}};
 const drop=$('calendarDropZone');['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('dragover')}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('dragover')}));drop.addEventListener('drop',e=>importCalendarFiles(e.dataTransfer.files,'team'));
 
 const proxySaveBtn=document.getElementById('saveCalendarProxyBtn');
@@ -3794,7 +3847,7 @@ function confirmAllTeamCalendarTransport(){
 
 function getKira(){return [...$('kiraBody').children].map(r=>{const shift=r.querySelector('.k-shift').value,info=kiraShiftInfo(shift);return{date:r.dataset.date,shift,manual:r.dataset.manualShift==='true',conflict:r.dataset.scheduleConflict==='true',...info,pickupAvailable:kiraPickupAvailableAt(shift)}})}
 function getActivities(){
-  const explicit=[...$('activityBody').children].map(r=>({date:r.querySelector('.a-date').value,child:r.querySelector('.a-child').value,title:r.querySelector('.a-title').value,start:r.querySelector('.a-start').value,end:r.querySelector('.a-end').value,location:r.querySelector('.a-loc').value,homeDrive:+r.querySelector('.a-home-drive').value||20,drop:r.querySelector('.a-drop').value,pick:r.querySelector('.a-pick').value,source:r.dataset.source||'Manual',calendarId:r.dataset.calendarId||'',calendarRole:r.dataset.calendarRole||roleForSourceName(r.dataset.source||''),uid:r.dataset.uid||'',description:r.dataset.description||'',childManual:r.dataset.childManual==='true',transportClass:r.dataset.transportClass||'info',transportOverride:r.dataset.transportOverride||'',reviewDecisionAt:r.dataset.reviewDecisionAt||'',reviewDecisionSource:r.dataset.reviewDecisionSource||'',locationOrigin:r.dataset.locationOrigin||'missing'})).filter(x=>x.date&&x.title);
+  const explicit=[...$('activityBody').children].map(r=>({date:r.querySelector('.a-date').value,child:r.querySelector('.a-child').value,title:r.querySelector('.a-title').value,start:r.querySelector('.a-start').value,end:r.querySelector('.a-end').value,location:r.querySelector('.a-loc').value,homeDrive:+r.querySelector('.a-home-drive').value||20,drop:r.querySelector('.a-drop').value,pick:r.querySelector('.a-pick').value,source:r.dataset.source||'Manual',calendarId:r.dataset.calendarId||'',calendarRole:r.dataset.calendarRole||roleForSourceName(r.dataset.source||''),uid:r.dataset.uid||'',description:r.dataset.description||'',childManual:r.dataset.childManual==='true',transportClass:r.dataset.transportClass||'info',transportOverride:r.dataset.transportOverride||'',reviewDecisionAt:r.dataset.reviewDecisionAt||'',reviewDecisionSource:r.dataset.reviewDecisionSource||'',locationOrigin:r.dataset.locationOrigin||'missing'})).filter(x=>x.date&&x.title&&calendarEventEnabled(x));
   const recurring=recurringActivitiesForWindow();
   const keys=new Set(explicit.map(a=>[a.date,a.start,a.end,a.title,a.child].join('|').toLowerCase()));
   for(const a of recurring){
@@ -4739,10 +4792,10 @@ function rollingCycle(){
     kira:getKira().map(k=>({date:k.date,shift:k.shift,manual:k.manual,conflict:k.conflict})),
     activities:getActivities(),
     adhoc:getAdhoc(),
-    workOverrides:plans.filter(p=>!p.weekend&&p.manualOverride).map(p=>({
+    workOverrides:[...(window.__savedWorkOverrides||[]),...plans.filter(p=>!p.weekend&&p.manualOverride).map(p=>({
       date:p.dateStr,
       value:p.holiday?'__HOLIDAY__':p.onsite?p.site:'__REMOTE__'
-    })),
+    }))],
     transportOverrides:manualTransportOverrides,
     legOverrides:manualLegOverrides,
     arrivalOverrides:manualArrivalOverrides,
@@ -4849,7 +4902,7 @@ function applyCycle(data){
     applyCachedKiraSchedule();
     manualLegOverrides=(data.legOverrides&&typeof data.legOverrides==='object')?data.legOverrides:{};
     $('activityBody').innerHTML='';
-    (data.activities||[]).forEach(activityRow);
+    (data.activities||[]).filter(a=>calendarEventEnabled(a)).forEach(activityRow);
     $('adhocBody').innerHTML='';
     (data.adhoc||[]).forEach(adhocRow);
     window.__savedWorkOverrides=data.workOverrides||[];
@@ -5262,7 +5315,23 @@ function render(){document.querySelectorAll('[data-v]').forEach(b=>b.classList.t
 
 <!-- AutoPilot v52.1 SEVEN-DAY NONZERO: retired legacy UI/workflow generations removed; retained v47.21-v47.25 calendar/identity integrity layer + v50/v51 canonical planner. -->
 <!-- AutoPilot v52.9: per-event/series NonZero wall visibility controls + Backstage exclusions manager; planning logic remains independent. -->
-</body></html>
+<style id="ap24CalendarStyle">
+#ap24CalendarList{padding:12px;border:1px solid var(--line,#d8dee8);border-radius:14px;background:var(--card,#fff);margin-top:0!important}
+#ap24CalendarList .calendar-source-title{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#ap24CalendarList .ap24-feed{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 6px;border-bottom:1px solid var(--line,#d8dee8)}
+#ap24CalendarList .source-name{overflow-wrap:anywhere;white-space:normal}#ap24CalendarList .source-meta{font-size:12px}
+#ap24CalendarList .ap24-off .source-meta{opacity:.75}
+#ap24CalendarList .ap24-feed-controls{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+#ap24CalendarList .ap24-switch{display:flex;align-items:center;gap:6px;min-width:83px;min-height:44px;border-radius:24px;padding:6px 10px;font-weight:800;background:#e5e7eb;color:#334155;border:1px solid #9ca3af}
+#ap24CalendarList .ap24-switch[aria-checked=true]{background:#d6f3df;color:#155b35;border-color:#4e9266}
+#ap24CalendarList .ap24-knob{width:20px;height:20px;border-radius:50%;background:currentColor}
+#ap24CalendarList .ap24-primary{font-size:11px;font-weight:700;color:var(--muted)}
+#ap24CalendarList summary{cursor:pointer;min-height:32px;display:flex;align-items:center;font-size:13px}
+#ap24CalendarList .ap24-feed-settings[open]{min-width:130px}#ap24CalendarList .ap24-feed-settings select,#ap24CalendarList .ap24-feed-settings button{display:block;width:100%;margin:6px 0;min-height:44px}
+#ap24CalendarList .ap24-add{display:grid;gap:8px;padding:14px 0 8px}#ap24CalendarList .ap24-add input,#ap24CalendarList .ap24-add select{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:44px;font-size:16px}#ap24CalendarList .ap24-add button{min-height:46px}
+#ap24CalendarList button:focus-visible,#ap24CalendarList input:focus-visible{outline:3px solid #477fe9;outline-offset:2px}
+@media(max-width:470px){#ap24CalendarList .ap24-feed{grid-template-columns:minmax(0,1fr) 90px}#ap24CalendarList .source-name{display:flex;flex-wrap:wrap;gap:4px}#ap24CalendarList .ap24-feed-settings[open]{min-width:0;width:90px}}
+</style></body></html>
 <!-- AutoPilot v50.2: anytime non-destructive calendar refresh; clean planning-cycle restart preserving durable setup; final-step NONZERO publish/test receipt + auto-publish visibility. -->`;
 }
 function downloadMobileSnapshot(){
@@ -7305,7 +7374,7 @@ let pending=null,lastAttempt=0,failures=0,timer=null;
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function stored(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{return{}}}
 function keep(x){try{localStorage.setItem(KEY,JSON.stringify(x))}catch{}render()}
-function links(){try{return typeof getSavedCalendarLinks==='function'?getSavedCalendarLinks():[]}catch{return[]}}
+function links(){try{return typeof activeCalendarLinks==='function'?activeCalendarLinks():[]}catch{return[]}}
 function cadence(){const h=new Date().getHours();return (h>=6&&h<22?10:30)*60000}
 function snapshot(){return new Map(links().map(x=>[x.id,{label:x.label||'Calendar',sig:x.lastDataSignature||'',status:x.lastStatus||'',time:x.lastRefresh||''}]))}
 function rows(sig){return new Set(String(sig||'').split('\n').filter(Boolean))}
@@ -8002,7 +8071,7 @@ async function makeXlsx(records,start,end,failures){
 }
 
 function init(){if(document.getElementById('apLongExport'))return;const host=document.createElement('section');host.id='apLongExport';host.innerHTML='<div class="apex-head"><div><h2>Family calendar · long-range export</h2><p>All appointments are shown in each day of the Word calendar; busy weeks can expand onto multiple pages. Pull actual events directly from saved ICS feeds for any date range, independently of the 5/10-day plan. Downloads a polished Word (.docx) calendar and agenda and an editable Excel (.xlsx) schedule.</p></div></div><div class="apex-controls"><label>Start date<input id="apexStart" type="date" value="'+new Date().toISOString().slice(0,10)+'"></label><label>End date<input id="apexEnd" type="date" value="'+new Date(Date.now()+30*86400000).toISOString().slice(0,10)+'"></label><button type="button" id="apexGo">Refresh & export calendar</button></div><div role="status" aria-live="polite" class="apex-status" id="apexStatus">Ready · saved calendar feeds are read when you export; no current-plan edits are made.</div>';const root=document.querySelector('#v500App')||document.body;root.parentNode.insertBefore(host,root.nextSibling);document.getElementById('apexGo').onclick=run}
-async function run(){const b=document.getElementById('apexGo'),st=document.getElementById('apexStatus');const start=document.getElementById('apexStart').value,end=document.getElementById('apexEnd').value;if(!start||!end||end<start){st.textContent='Choose a valid start and end date.';return}const span=(new Date(end+'T12:00:00')-new Date(start+'T12:00:00'))/86400000+1;if(span>366){st.textContent='Choose a range of 366 days or less.';return}const links=getSavedCalendarLinks().filter(x=>x.url);if(!links.length){st.textContent='No saved calendar feeds. Open Settings → Calendar connections and connect your family calendar feeds first.';return}b.disabled=true;const failures=[],all=[];window.__apExportWindow={start,endExclusive:dateAdd(end,1)};try{for(let i=0;i<links.length;i++){const l=links[i];st.textContent=`Fetching ${i+1}/${links.length}: ${l.label||'Calendar'}…`;try{const result=await fetchCalendarWithFallbacks(l.url);const rows=parseICS(result.text,(l.source||'Calendar')+': '+(l.label||'Shared calendar'));rows.forEach(r=>all.push({...r,calendarId:l.id,source:r.source||l.label,child:r.child||'',transportStatus:'Not assigned'}));}catch(e){failures.push((l.label||'Calendar')+': '+(e.message||String(e)))}}}finally{delete window.__apExportWindow;b.disabled=false}
+async function run(){const b=document.getElementById('apexGo'),st=document.getElementById('apexStatus');const start=document.getElementById('apexStart').value,end=document.getElementById('apexEnd').value;if(!start||!end||end<start){st.textContent='Choose a valid start and end date.';return}const span=(new Date(end+'T12:00:00')-new Date(start+'T12:00:00'))/86400000+1;if(span>366){st.textContent='Choose a range of 366 days or less.';return}const links=activeCalendarLinks().filter(x=>x.url);if(!links.length){st.textContent='No saved calendar feeds. Open Settings → Calendar connections and connect your family calendar feeds first.';return}b.disabled=true;const failures=[],all=[];window.__apExportWindow={start,endExclusive:dateAdd(end,1)};try{for(let i=0;i<links.length;i++){const l=links[i];if(!activeCalendarLinks().some(x=>x.id===l.id))continue;st.textContent=`Fetching ${i+1}/${links.length}: ${l.label||'Calendar'}…`;try{const result=await fetchCalendarWithFallbacks(l.url);if(!activeCalendarLinks().some(x=>x.id===l.id))continue;const rows=parseICS(result.text,(l.source||'Calendar')+': '+(l.label||'Shared calendar'));rows.forEach(r=>all.push({...r,calendarId:l.id,source:r.source||l.label,child:r.child||'',transportStatus:'Not assigned'}));}catch(e){failures.push((l.label||'Calendar')+': '+(e.message||String(e)))}}}finally{delete window.__apExportWindow;b.disabled=false}
  if(!all.length){st.textContent='No events retrieved. '+(failures.length?'Sources failed: '+failures.join(' | '):'Connected feeds returned no events in this window.')+' No empty calendar export was produced.';return}
  const dedup=new Map();for(const r of all){const k=[r.date,r.start,r.end,String(r.title).trim().toLowerCase(),String(r.location).trim().toLowerCase()].join('|');if(!dedup.has(k))dedup.set(k,r)}const records=[...dedup.values()].sort((a,b)=>a.date.localeCompare(b.date)||String(a.start).localeCompare(String(b.start))||a.title.localeCompare(b.title));const stamp=start+'_to_'+end;
  try{const [word,excel]=await Promise.all([makeDocx(records,start,end,failures),makeXlsx(records,start,end,failures)]);downloadData('AutoPilot_Family_Coverage_'+stamp+'.docx',word,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');downloadData('AutoPilot_Family_Events_'+stamp+'.xlsx',excel,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');st.textContent=`Exported ${records.length} calendar activities. Two files downloaded: Word (.docx) and Excel (.xlsx).${failures.length?'\nAttention: '+failures.join(' | '):''}\nTimes use 12-hour AM/PM. Assignments remain blank for review.`;}catch(e){st.textContent='Office export failed: '+(e.message||String(e));}
@@ -8192,7 +8261,7 @@ window.addEventListener('suite-meals-change',()=>{try{if(typeof finalData!=='und
 #apDinnerDialog::backdrop{background:#0b203b86}#apDinnerDialog .apd-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid #dde6ed;position:sticky;top:0;background:#fff;z-index:2}#apDinnerDialog h2{font-size:20px;margin:0}#apDinnerDialog .apd-sub{font-size:12px;color:#607488;margin:3px 0 0}#apDinnerDialog .apd-main{padding:12px 22px 22px;overflow:auto}#apDinnerDialog .apd-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(170px,2fr) minmax(170px,2fr) auto;gap:9px;align-items:center;border-bottom:1px solid #edf1f4;padding:10px 0}#apDinnerDialog .apd-row strong{font-size:12px}#apDinnerDialog select,#apDinnerDialog input{width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #c5d3dc;background:#fff;min-width:0;min-height:40px}#apDinnerDialog button{cursor:pointer;border:1px solid #b8c9d6;background:#f5f8fa;padding:10px 12px;border-radius:8px;font-weight:700}#apDinnerDialog .apd-save{background:#193f59;color:#fff;border-color:#193f59}#apDinnerDialog .apd-close{font-size:16px;padding:6px 12px}#apDinnerDialog #apDinnerResult{padding:8px 0;color:#24705c;min-height:20px}#apDinnerDialog .apd-tip{color:#596e7e;font-size:12px;margin:10px 0}#apDinnerShortcut[disabled]{opacity:.6}@media(max-width:720px){#apDinnerDialog .apd-row{grid-template-columns:1fr 1fr}#apDinnerDialog .apd-row strong{grid-column:1/-1}#apDinnerDialog .apd-row button{grid-column:1/-1}#apDinnerDialog .apd-head{padding:13px}#apDinnerDialog .apd-main{padding:12px}}
 </style>
 
-<script id="ap571ReleaseIdentity">(function(){const V='v57.23-CANDIDATE';function fix(){document.title='AutoPilot '+V+' — Family Planning';const w=document.getElementById('apWorkspaceVersion');if(w)w.textContent=V;document.querySelectorAll('.v500-brand span').forEach(x=>{if(/^v\d+\.\d+/.test(x.textContent.trim()))x.textContent=V});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix,{once:true});else fix()})();</script>
+<script id="ap571ReleaseIdentity">(function(){const V='v57.24-CANDIDATE';function fix(){document.title='AutoPilot '+V+' — Family Planning';const w=document.getElementById('apWorkspaceVersion');if(w)w.textContent=V;document.querySelectorAll('.v500-brand span').forEach(x=>{if(/^v\d+\.\d+/.test(x.textContent.trim()))x.textContent=V});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix,{once:true});else fix()})();</script>
 
 
 
@@ -8204,13 +8273,14 @@ window.addEventListener('suite-meals-change',()=>{try{if(typeof finalData!=='und
 /* AutoPilot 56.24: one calendar sync pipeline; calendar settings and event intake have separate proof. */
 (()=>{'use strict';
 const SETTINGS='autopilot.cloudCalendar.v1',BASE='autopilot.cloudCalendar.baseline.v2',VERSION='56.24',LINKS='familyOptimizerV21.calendarLinks',$=id=>document.getElementById(id);
-let busy=false,remote=null,pendingConflict=null,applying=false,lastRun=0,refreshTimer=0;
+let busy=false,remote=null,pendingConflict=null,applying=false,lastRun=0,refreshTimer=0,changeTimer=0;
+function autoShareChange(){clearTimeout(changeTimer);changeTimer=setTimeout(()=>{if(busy){autoShareChange();return}const c=settings();if(c.endpoint&&c.key&&navigator.onLine&&document.visibilityState==='visible')pipeline({manual:false});},1200)}
 let report={planner:VERSION,worker:'not tested',connectionCode:'not tested',steps:[],eventResult:null,checkedAt:null};
 const fields=['id','url','label','source','kind','role','childRole'];
 function read(key,fallback={}){try{return JSON.parse(localStorage.getItem(key)||'null')||fallback}catch{return fallback}}
 function settings(){const saved=read(SETTINGS);if(saved.endpoint||saved.key)return saved;const old=read('autopilot.background.v1');return {endpoint:old.endpoint||'',key:old.key||''}}
 function normalizeURL(raw){let v=String(raw||'').trim();if(v&&!/^https?:/i.test(v))v='https://'+v;let u;try{u=new URL(v)}catch{throw Error('Paste the calendar Worker address, for example your-worker.workers.dev.')}if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Use the HTTPS calendar Worker address with no query or password.');return u.origin+u.pathname.replace(/\/v1\/(config|diagnostics)\/?$/,'').replace(/\/+$/,'')}
-function normalizeFeed(f){if(!f||typeof f.url!=='string')throw Error('A saved calendar is missing its subscription link.');const x={};for(const k of fields)x[k]=String(f[k]||'');x.url=typeof normalizeCalendarUrl==='function'?normalizeCalendarUrl(x.url):x.url.replace(/^webcals?:/i,'https:');let u;try{u=new URL(x.url)}catch{throw Error('A calendar subscription link is not a valid URL.')}if(!['http:','https:'].includes(u.protocol)||u.username||u.password||!x.id)throw Error('A saved calendar needs a subscription URL and ID. Re-save it in Calendar connections.');return x}
+function normalizeFeed(f){if(!f||typeof f.url!=='string')throw Error('A saved calendar is missing its subscription link.');const x={};for(const k of fields)x[k]=String(f[k]||'');if(f.active===false)x.active=false;x.url=typeof normalizeCalendarUrl==='function'?normalizeCalendarUrl(x.url):x.url.replace(/^webcals?:/i,'https:');let u;try{u=new URL(x.url)}catch{throw Error('A calendar subscription link is not a valid URL.')}if(!['http:','https:'].includes(u.protocol)||u.username||u.password||!x.id)throw Error('A saved calendar needs a subscription URL and ID. Re-save it in Calendar connections.');return x}
 function local(){return {feeds:getSavedCalendarLinks().map(normalizeFeed),gateway:typeof getCalendarProxyUrl==='function'?getCalendarProxyUrl():''}}
 function cleanConfig(x){if(!x||!Array.isArray(x.feeds)||x.feeds.length>100||!Number.isSafeInteger(x.revision)||x.revision<0)throw Error('The Worker returned an unexpected calendar response. Deploy the matching calendar Worker.');const gateway=x.gateway||'';if(typeof gateway!=='string'||(gateway&&!/^https:\/\//.test(gateway)))throw Error('The cloud Gateway setting is invalid.');return {...x,feeds:x.feeds.map(normalizeFeed),gateway}}
 function signature(x){return JSON.stringify({feeds:x.feeds.map(normalizeFeed).sort((a,b)=>a.id.localeCompare(b.id)),gateway:x.gateway||''})}
@@ -8224,7 +8294,7 @@ function errorMessage(e){if(e.name==='AbortError')return 'The request timed out.
 async function call(path,method='GET',body,rev){const c=settings();if(!c.endpoint||String(c.key||'').length<16)throw Error('Enter the calendar Worker URL and its SYNC_KEY below, then tap Sync & test.');const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);try{const res=await fetch(c.endpoint+path,{method,headers:{Authorization:'Bearer '+c.key,...(body?{'Content-Type':'application/json'}:{}),...(rev!==undefined?{'If-Match':String(rev)}:{})},body:body?JSON.stringify(body):undefined,signal:controller.signal,cache:'no-store'});let x;try{x=await res.json()}catch{throw Error('This address returned a web page instead of the calendar Worker. Check the Worker URL.')}if(!res.ok){const e=Error(res.status===404?'Deploy the calendar Worker included with v56.24. The current Worker does not provide this test.':x.error||`Worker request failed (${res.status}).`);e.code=x.code;throw e}if(x.service!=='autopilot-calendar-sync'||x.version!=='2.0.0')throw Error('Deploy the matching calendar Worker (2.0.0) before syncing. Your local calendars were kept.');return x}finally{clearTimeout(timeout)}}
 function saveForm(){const endpoint=normalizeURL($('apCloudEndpoint').value),key=$('apCloudKey').value.trim();if(key.length<16)throw Error('Paste the same Worker SYNC_KEY on both devices (at least 16 characters).');localStorage.setItem(SETTINGS,JSON.stringify({endpoint,key}));$('apCloudEndpoint').value=endpoint;return {endpoint,key}}
 function restoreLocal(feeds,gateway){if(typeof saveCalendarLinks==='function')saveCalendarLinks(feeds);else localStorage.setItem(LINKS,JSON.stringify(feeds));if(typeof setCalendarProxyUrl==='function')setCalendarProxyUrl(gateway);}
-function applyCloud(c){const oldRaw=getSavedCalendarLinks(),oldGateway=local().gateway,oldById=new Map(oldRaw.map(x=>[x.id,x]));const key='autopilot.calendarBackup.'+Date.now();localStorage.setItem(key,JSON.stringify({feeds:oldRaw,gateway:oldGateway}));applying=true;try{const next=c.feeds.map(f=>{const prior=oldById.get(f.id);return prior&&normalizeFeed(prior).url===f.url?{...prior,...f}:f});restoreLocal(next,c.gateway);if(signature(local())!==signature(c))throw Error('This browser did not retain the cloud calendar settings. Check Safari website storage, then retry.')}catch(e){try{restoreLocal(oldRaw,oldGateway)}catch{}throw e}finally{applying=false}}
+function applyCloud(c){const oldRaw=getSavedCalendarLinks(),oldGateway=local().gateway,oldById=new Map(oldRaw.map(x=>[x.id,x]));const key='autopilot.calendarBackup.'+Date.now();localStorage.setItem(key,JSON.stringify({feeds:oldRaw,gateway:oldGateway}));applying=true;try{const next=c.feeds.map(f=>{const prior=oldById.get(f.id);return prior&&normalizeFeed(prior).url===f.url?{...prior,...f,active:f.active!==false,activationEpoch:(Number(prior.activationEpoch)||0)+(calendarEnabled(prior)!==calendarEnabled(f)?1:0),...(calendarEnabled(prior)!==calendarEnabled(f)?{lastDataSignature:'',lastStatus:'pending'}:{})}:f});restoreLocal(next,c.gateway);if(signature(local())!==signature(c))throw Error('This browser did not retain the cloud calendar settings. Check Safari website storage, then retry.')}catch(e){try{restoreLocal(oldRaw,oldGateway)}catch{}throw e}finally{applying=false}}
 async function push(l,c){step('Calendar transfer','working','Saving this device’s calendar settings to D1…');await call('/v1/config','PUT',l,c.revision);const verified=cleanConfig(await call('/v1/config'));if(signature(verified)!==signature(l))throw Error('Cloud readback differs from the calendars just saved. Another device may have changed them. Tap Sync & test again.');remote=verified;remember(verified);return verified}
 async function pull(c){step('Calendar transfer','working','Saving the cloud calendar links on this device…');applyCloud(c);remote=c;remember(c);return c}
 async function reconcile(c,choice){const l=local(),ls=signature(l),rs=signature(c),b=baseline();remote=c;
@@ -8239,7 +8309,7 @@ async function reconcile(c,choice){const l=local(),ls=signature(l),rs=signature(
  if(b&&rs===b.signature&&l.feeds.length)return push(l,c);
  pendingConflict={localCount:l.feeds.length,cloudCount:c.feeds.length};step('Calendar transfer','waiting',`This device has ${l.feeds.length} calendar(s); D1 has ${c.feeds.length}. Settings differ. Choose which to keep below. Your plan and existing settings have not been replaced.`);status('Choose the cloud or this device as the calendar source before continuing.',true);return null;
 }
-async function refreshEvents(c){const count=getSavedCalendarLinks().length;step('Device storage','pass',`${count} calendar link(s) saved and read back on this device.`);if(!count)throw Error('No calendar links are saved on this device.');step('Calendar events','working','Fetching the calendar events for the current planning date range…');const r=await refreshAllCalendarsCore({quiet:true,reason:'cross-device-sync'});report.eventResult={ok:r.ok,total:r.total,failed:r.failed||[],missing:r.missing||[]};if(r.total!==c.feeds.length||r.ok!==r.total){step('Calendar events','fail',`${r.ok} of ${r.total} feeds fetched. Link transfer succeeded. Check the failed feed under Calendar connections; browser access may require a Calendar Gateway.`);throw Error('Calendar links match across device and D1, but event fetching needs attention. See Calendar connections for the feed error.')}step('Calendar events','pass',`${r.ok} of ${r.total} feeds fetched. ${r.missing?.length?'Some events were filtered or not loaded into activities; review the planning date range and feed roles.':'Event data refreshed for the current planning window.'}`);report.checkedAt=new Date().toISOString();status(`Sync verified · D1 ${c.feeds.length} calendar(s) · device ${count} · ${r.ok}/${r.total} feeds refreshed. Plan regeneration remains a separate action.`);}
+async function refreshEvents(c){const count=activeCalendarLinks().length;step('Device storage','pass',`${count} calendar link(s) saved and read back on this device.`);if(!count){step('Calendar events','pass','All calendars are off; no events fetched.');status('Sync verified · no active calendars.');return;}step('Calendar events','working','Fetching the calendar events for the current planning date range…');const r=await refreshAllCalendarsCore({quiet:true,reason:'cross-device-sync'});report.eventResult={ok:r.ok,total:r.total,failed:r.failed||[],missing:r.missing||[]};if(r.total!==c.feeds.filter(calendarEnabled).length||r.ok!==r.total){step('Calendar events','fail',`${r.ok} of ${r.total} feeds fetched. Link transfer succeeded. Check the failed feed under Calendar connections; browser access may require a Calendar Gateway.`);throw Error('Calendar links match across device and D1, but event fetching needs attention. See Calendar connections for the feed error.')}step('Calendar events','pass',`${r.ok} of ${r.total} feeds fetched. ${r.missing?.length?'Some events were filtered or not loaded into activities; review the planning date range and feed roles.':'Event data refreshed for the current planning window.'}`);report.checkedAt=new Date().toISOString();status(`Sync verified · D1 ${c.feeds.length} calendar(s) · device ${count} · ${r.ok}/${r.total} feeds refreshed. Plan regeneration remains a separate action.`);}
 async function pipeline({manual=true,choice}={}){if(busy)return;busy=true;lastRun=Date.now();pendingConflict=null;report={planner:VERSION,worker:'not tested',connectionCode:report.connectionCode,steps:[],eventResult:null,checkedAt:null};let active='Worker & key';try{render();if(manual)saveForm();if(location.protocol==='file:')throw Error('Open the hosted AutoPilot page used on iOS. A downloaded HTML file has separate local storage and cannot access this Worker’s allowed origin.');step(active,'working','Checking the calendar Worker…');
  if(manual){const nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');const d=await call('/v1/diagnostics','POST',{nonce});if(d.nonce!==nonce||!d.database?.read||!d.database?.write||!d.database?.schema)throw Error('The database diagnostic did not prove read and write access.');report.worker=d.version;report.connectionCode=d.connectionCode;step(active,'pass','Worker '+d.version+' reached; sync key accepted.');step('D1 database','pass','DB binding, calendar_config schema, and a temporary write/readback check all passed. Calendar data was not changed by this check.');}
  else{step(active,'working','Checking saved cloud settings…')}
@@ -8255,7 +8325,7 @@ function mount(){if($('apCloudPanel'))return;const h=document.createElement('sec
  $('apCloudGenerate').onclick=()=>{if(!confirm('Replace the key? You must update SYNC_KEY in Cloudflare and on both devices before this will connect.'))return;$('apCloudKey').value=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');status('Replacement generated. Save it as SYNC_KEY in Worker settings, deploy, then run Sync & test.',true)};
  $('apCloudCopyReport').onclick=async()=>{const text=JSON.stringify({...report,checkedAt:report.checkedAt||new Date().toISOString(),pageOrigin:location.origin,workerHost:(()=>{try{return new URL(settings().endpoint).host}catch{return 'not configured'}})(),localCalendars:local().feeds.length,cloudCalendars:remote?.feeds.length??'not checked',revision:remote?.revision??null},null,2);$('apCloudReportText').value=text;try{await navigator.clipboard.writeText(text);$('apCloudReportStatus').textContent='Diagnostic report copied. It excludes keys and subscription URLs.'}catch{$('apCloudReportText').hidden=false;$('apCloudReportText').select();$('apCloudReportStatus').textContent='Select and copy the diagnostic report below.'}};
  const refreshOriginal=refreshAllCalendarsCore;let eventFlight=null;refreshAllCalendarsCore=function(...args){if(!eventFlight){eventFlight=Promise.resolve().then(()=>refreshOriginal.apply(this,args)).finally(()=>{eventFlight=null})}return eventFlight};
- const original=window.saveCalendarLinks;if(typeof original==='function')window.saveCalendarLinks=function(...args){let before;try{before=signature(local())}catch{}const result=original.apply(this,args);let after;try{after=signature(local())}catch{}if(!applying&&before!==after){status('Calendar links changed on this device. Tap Sync & test to share or reconcile them.');report.eventResult=null;}render();return result};render();
+ const original=window.saveCalendarLinks;if(typeof original==='function')window.saveCalendarLinks=function(...args){let before;try{before=signature(local())}catch{}const result=original.apply(this,args);let after;try{after=signature(local())}catch{}if(!applying&&before!==after){status('Calendar change saved on this device. Syncing automatically when connected.');report.eventResult=null;autoShareChange();}render();return result};render();
  window.addEventListener('online',auto);document.addEventListener('visibilitychange',auto);window.addEventListener('storage',e=>{if(e.key===LINKS)render()});refreshTimer=setInterval(auto,300000);setTimeout(auto,1000);
  window.__apCalendarSync={run:pipeline,version:VERSION};
 }
@@ -8341,7 +8411,7 @@ function show(page,focusId){if(!titles[page])return;current=page;document.body.d
 function placeRecipes(){if(!ready)return;move('apFavoritesHQ','apRecipesContent');move('apDiscovery','apRecipesContent')}
 function placeMeals(){if(!ready)return;move('v524MealHQ','apMealsContent');const grocery=move('v524GroceryWrap','apGroceryContent');if(grocery){grocery.style.display='block';const text=$('v524GroceryText');if(text)text.textContent=window.__suiteMeals?.groceryText?.()||'';}move('v524TastePanel','apMealPreferences');if($('apMealPreferences')?.open)window.__suiteMeals?.renderPreferences?.();$('apMealsEmpty').hidden=Boolean($('v524MealHQ'));$('apGroceryEmpty').hidden=Boolean(grocery);placeRecipes();}
 function init(){if(ready)return;const oldNav=$('apCoreNavigation');if(!oldNav){setTimeout(init,20);return}document.body.classList.remove('ap-focus','ap-focus-plan','apw-logistics');document.body.classList.add('ap-simple');
-const root=document.createElement('div');root.id='apSimpleApp';root.innerHTML=`<header id="apAppHeader"><div class="ap-app-brand">AutoPilot <small>v57.23-CANDIDATE</small></div><nav id="apNavigation" aria-label="Main navigation">${Object.keys(titles).map(p=>`<button type="button" data-page="${p}" aria-current="${p==='plan'?'page':'false'}">${titles[p][0]}</button>`).join('')}</nav></header><div id="apRouteStatus" role="status" aria-live="polite"></div><main id="apPages">${Object.entries(titles).map(([p,t])=>`<section class="ap-page" id="apPage-${p}" data-app-page="${p}" ${p==='plan'?'':'hidden'}><div class="ap-page-heading"><h1>${t[0]}</h1><p>${t[1]}</p></div>${p==='meals'?'<div id="apMealsEmpty">Meals will appear here when the meal planner is ready.</div><div id="apMealsContent"></div><details class="ap-settings-group" id="apRecipeLibrary"><summary>Recipes &amp; family favorites</summary><div id="apRecipesContent"></div></details>':p==='groceries'?'<div id="apGroceryEmpty">Choose dinners in Meals to build your shopping list.</div><div id="apGroceryContent"></div>':p==='share'?'<p id="apShareEmpty" class="ap-notice">Build or open a saved plan before downloading its outputs. Long-range calendar export is available below.</p><section class="ap-share-card"><h2>Current plan</h2><div id="apPlanDownloads" class="ap-action-row"></div><div id="apShareMessage"></div><div id="apShareWall"></div></section><details id="apShareCalendar" class="ap-settings-group"><summary>Calendar export · choose any date range</summary></details><details id="apSharePhone" class="ap-settings-group"><summary>Preview phone agenda</summary></details>':p==='settings'?'<div id="apSettingsContent"></div>':''}</section>`).join('')}</main>`;
+const root=document.createElement('div');root.id='apSimpleApp';root.innerHTML=`<header id="apAppHeader"><div class="ap-app-brand">AutoPilot <small>v57.24-CANDIDATE</small></div><nav id="apNavigation" aria-label="Main navigation">${Object.keys(titles).map(p=>`<button type="button" data-page="${p}" aria-current="${p==='plan'?'page':'false'}">${titles[p][0]}</button>`).join('')}</nav></header><div id="apRouteStatus" role="status" aria-live="polite"></div><main id="apPages">${Object.entries(titles).map(([p,t])=>`<section class="ap-page" id="apPage-${p}" data-app-page="${p}" ${p==='plan'?'':'hidden'}><div class="ap-page-heading"><h1>${t[0]}</h1><p>${t[1]}</p></div>${p==='meals'?'<div id="apMealsEmpty">Meals will appear here when the meal planner is ready.</div><div id="apMealsContent"></div><details class="ap-settings-group" id="apRecipeLibrary"><summary>Recipes &amp; family favorites</summary><div id="apRecipesContent"></div></details>':p==='groceries'?'<div id="apGroceryEmpty">Choose dinners in Meals to build your shopping list.</div><div id="apGroceryContent"></div>':p==='share'?'<p id="apShareEmpty" class="ap-notice">Build or open a saved plan before downloading its outputs. Long-range calendar export is available below.</p><section class="ap-share-card"><h2>Current plan</h2><div id="apPlanDownloads" class="ap-action-row"></div><div id="apShareMessage"></div><div id="apShareWall"></div></section><details id="apShareCalendar" class="ap-settings-group"><summary>Calendar export · choose any date range</summary></details><details id="apSharePhone" class="ap-settings-group"><summary>Preview phone agenda</summary></details>':p==='settings'?'<div id="apSettingsContent"></div>':''}</section>`).join('')}</main>`;
 document.body.insertBefore(root,document.body.firstChild);oldNav.remove();$('apCoreNavMessage')?.remove();$('apFocusHeading')?.remove();$('apWorkflow')?.remove();$('apModuleStage')?.remove();
 move('v500App','apPage-plan');const vault=document.createElement('div');vault.id='apEngineControls';vault.hidden=true;document.body.append(vault);move('v502CycleBar','apEngineControls');
 // The old global toolbar and duplicate current-plan entry points are retired.
@@ -8352,7 +8422,8 @@ move('apCloudPanel','apSettingsCalendars');move('tab-calendars','apSettingsCalen
 const legacy=group('apSettingsImportOlder','Import from an older version');backup.append(legacy);move('apPlanTransfer','apSettingsImportOlder');move('v529WallExclusionsHost','apSettingsNonzero');
 // Event health remains a status inside Calendar settings, not another daily workflow.
 const feeds=$('tab-calendars');if(feeds){const heading=feeds.querySelector('.section-head h2');if(heading)heading.textContent='Calendar subscriptions';feeds.querySelector('.section-head .callout')?.remove();const note=feeds.querySelector('.section-head p');if(note)note.textContent='Save your family subscription here. Sync & test shares the saved link across your devices.';const sourceNote=feeds.querySelector('.primary-source>.small');if(sourceNote)sourceNote.textContent='Paste the calendar’s public subscription link. This primary calendar also supplies Kira’s work schedule.';const advanced=group('apCalendarImport','Other calendars & file imports');const main=feeds.querySelector('.calendar-hub');if(main){main.append(advanced);const grid=feeds.querySelector('.calendar-hub-grid');if(grid)advanced.append(grid);move('uploadMainCalendarBtn','apCalendarImport');}move('addActivityBtn','apCalendarImport');move('refreshAllCalendarsBtn','apEngineControls');}
-move('v534Sync','apSettingsCalendars');if($('v534Check'))$('v534Check').remove();if($('testAllCalendarSourcesBtn'))$('testAllCalendarSourcesBtn').remove();if($('suiteCheck'))$('suiteCheck').remove();
+const list=$('ap24CalendarList');if(list){const host=$('apSettingsCalendars');host.append(list);const note=document.createElement('p');note.className='small muted';note.textContent='Turn a team off with one tap. Off feeds stay saved, stop refreshing, and are excluded from new plans. Approved plans stay unchanged until you regenerate.';list.prepend(note);const stat=$('importStatus');stat.setAttribute('role','status');stat.setAttribute('aria-live','polite');const advanced=group('ap24Advanced','Calendar setup & diagnostics');host.append(advanced);move('apCloudPanel','ap24Advanced');move('tab-calendars','ap24Advanced');move('v534Sync','ap24Advanced');const hygiene=list.querySelector('.calendar-hygiene-grid');if(hygiene)advanced.append(hygiene);move('apCloudStatus','ap24CalendarList');move('apCloudConflict','ap24CalendarList');const choose=$('ap24CalendarChild');if(choose)for(const o of choose.options)if(o.value)o.textContent=childLabel(o.value);const oldNote=$('calendarStorageNotice');if(oldNote)oldNote.hidden=true;}
+if($('v534Check'))$('v534Check').remove();if($('testAllCalendarSourcesBtn'))$('testAllCalendarSourcesBtn').remove();if($('suiteCheck'))$('suiteCheck').remove();
 oldHub?.remove();const drawer=$('v510Backstage');if(drawer)drawer.style.display='none';
 for(const id of ['v500PrintFridge','v500DownloadIcs','v500DownloadPhone'])move(id,'apPlanDownloads');
 move('v502NonzeroFinal','apShareWall');$('v502TestNonzero')?.remove();
@@ -8440,7 +8511,7 @@ function refresh(){const list=cards();let attention=0,manual=0;const overrides=w
  if($('ap57ReviewLabel'))$('ap57ReviewLabel').textContent=filter==='attention'?(attention?'Days needing review':'No flagged days — view All days to inspect'):'Select a location or time to edit';
 }
 function init(){const stage=$('v500StageReview'),card=stage?.querySelector('.v500-card');if(!card||$('ap57Review'))return;
- const head=document.createElement('section');head.id='ap57Review';head.innerHTML='<div class="ap57-header"><div><h2 class="ap57-title">Review your family plan</h2><p class="ap57-sub">Review exceptions, make corrections, then finalize once.</p></div><span class="ap57-stat">v57.23-CANDIDATE</span></div><div id="ap57Stats" class="ap57-stats"></div><div class="ap57-tabs"><button type="button" data-ap57-filter="all" aria-pressed="true">All days</button><button type="button" data-ap57-filter="attention" aria-pressed="false">Needs attention</button></div><div id="ap57Status" class="ap57-banner" role="status" aria-live="polite">Draft ready</div><div id="ap57ReviewLabel" class="ap57-sub"></div>';card.prepend(head);
+ const head=document.createElement('section');head.id='ap57Review';head.innerHTML='<div class="ap57-header"><div><h2 class="ap57-title">Review your family plan</h2><p class="ap57-sub">Review exceptions, make corrections, then finalize once.</p></div><span class="ap57-stat">v57.24-CANDIDATE</span></div><div id="ap57Stats" class="ap57-stats"></div><div class="ap57-tabs"><button type="button" data-ap57-filter="all" aria-pressed="true">All days</button><button type="button" data-ap57-filter="attention" aria-pressed="false">Needs attention</button></div><div id="ap57Status" class="ap57-banner" role="status" aria-live="polite">Draft ready</div><div id="ap57ReviewLabel" class="ap57-sub"></div>';card.prepend(head);
  const foot=document.createElement('div');foot.id='ap57Footer';foot.className='ap57-footer';foot.innerHTML='<div><strong>Finalize your plan</strong><small id="apFinalHint">Every edit is preserved in your draft. Finalize will verify all changes.</small></div><button type="button" id="ap57Finalize">Finalize plan</button>';card.append(foot);
  head.addEventListener('click',e=>{const b=e.target.closest('[data-ap57-filter]');if(!b)return;filter=b.dataset.ap57Filter;head.querySelectorAll('[data-ap57-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));refresh()});
  $('ap57Finalize').onclick=async()=>{if(finalizing)return;error='';finalizing=true;status('Verifying edits and creating final snapshot…','busy');try{await window.AutoPilotPlanCommands.finalize();status('Final snapshot verified.','saved')}catch(err){error=err?.message||'Unknown finalization error';status('Finalization failed: '+error,'error');const banner=$('ap57Status');banner?.scrollIntoView?.({behavior:'smooth',block:'center'});window.dispatchEvent(new CustomEvent('ap:finalize-error',{detail:{message:error}}))}finally{finalizing=false;status(error?'Finalization failed: '+error:'Final snapshot verified.',error?'error':'saved')}};
@@ -8574,7 +8645,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 <script id="ap5710-reliability">
 (function(){'use strict';
-const mark=()=>{const head=document.querySelector('#ap57Review .ap57-stat');if(head)head.textContent='v57.23-CANDIDATE';const h=document.querySelector('#apFinalHint');if(h)h.textContent='Tap Finalize once; any save problem will appear above with recovery instructions.'};
+const mark=()=>{const head=document.querySelector('#ap57Review .ap57-stat');if(head)head.textContent='v57.24-CANDIDATE';const h=document.querySelector('#apFinalHint');if(h)h.textContent='Tap Finalize once; any save problem will appear above with recovery instructions.'};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mark);else mark();
 window.addEventListener('ap:finalize-error',e=>{const m=e.detail?.message||'';const status=document.getElementById('v500ReviewStatus');if(status){status.className='v500-status warn';status.textContent='Finalization did not complete: '+m+' Your edits remain in the draft. Review the highlighted error and retry.'}});
 // A one-time keydown commit makes desktop time editing work without requiring two clicks elsewhere.
