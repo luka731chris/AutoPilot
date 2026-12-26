@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <!-- AutoPilot v47.21: durable learned event rules + stable UID overrides + whole-day ride feasibility + immutable final snapshots -->
-<title>AutoPilot — Family Logistics Planner v57.28-CANDIDATE</title>
+<title>AutoPilot — Family Logistics Planner v57.29-CANDIDATE</title>
 <style>
 :root{
   --bg:#f5f7fa;--card:#fff;--text:#18212b;--muted:#6b7280;--line:#d8dee8;
@@ -1255,10 +1255,10 @@ body>.app-shell,body>.brand-watermark{display:none!important}
 #v500App .v507-event .ap-editday-actions button{display:inline-flex!important;visibility:visible!important;opacity:1!important;padding:8px 10px;min-height:34px;font:700 10px/1.25 system-ui,sans-serif;background:#f2f6f9;border:1px solid #b9cbd8;border-radius:7px;color:#1c354a;cursor:pointer}
 #v500App .v507-event .ap-editday-actions button.active{background:#deeee6;border-color:#77aa92;color:#154c36}
 #v500App .v507-event{overflow:visible!important}
-</style><meta name="autopilot-build" content="v57.28-WALL-HEARTBEAT-CADENCE-20261226">
+</style><meta name="autopilot-build" content="v57.29-UNIFIED-DELIVERY-20261226">
 <script data-module="00_release_identity.js">
 (()=>{'use strict';
-const release=Object.freeze({version:'v57.28-CANDIDATE',build:'WALL-HEARTBEAT-CADENCE-20261226',label:'AutoPilot v57.28-CANDIDATE'});
+const release=Object.freeze({version:'v57.29-CANDIDATE',build:'UNIFIED-DELIVERY-20261226',label:'AutoPilot v57.29-CANDIDATE'});
 function apply(){document.title='AutoPilot — Family Logistics Planner '+release.version;
  document.querySelectorAll('.v510-wordmark small').forEach(e=>{const v='Family Logistics Planner · '+release.version;if(e.textContent!==v)e.textContent=v});
  document.querySelectorAll('.v500-brand span').forEach(e=>{if(/^v\d/.test(e.textContent||''))e.textContent=release.version});
@@ -2003,7 +2003,7 @@ async function background(){throw Error('Background calendar sync is retired. Re
 async function claim(value){let code=String(value||'').trim();if(code.includes('#suite-connect='))code=decodeURIComponent(code.split('#suite-connect=')[1].split('&')[0]);let data;try{data=JSON.parse(atob(code))}catch{throw Error('Paste the connection link or code from your connected device.')}if(!/^https:\/\//.test(data.endpoint||'')||!/^[a-f0-9]{48}$/.test(data.token||''))throw Error('Invalid connection code');const r=await fetch(data.endpoint+'/suite/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:data.token})});const b=await r.json();if(!r.ok)throw Error(b.error||'Could not connect');delete b.backgroundEndpoint;delete b.backgroundKey;localStorage.setItem(LOCAL,JSON.stringify(b));adapter.applyConnection(b);await adapter.connected?.();await check();return b}
 async function savePreferences(patch){const latest=await api('/suite/preferences'),b=await api('/suite/preferences',{method:'PUT',body:JSON.stringify({preferences:patch,baseUpdatedAt:latest.updatedAt||0})});prefsStamp=b.updatedAt;adapter.preferencesChanged?.(b.value);return b}
 async function createLink(target){const c={...read(),...adapter.getConnection()},prefs=adapter.getPreferences();const b=await api('/suite/pair/create',{method:'POST',body:JSON.stringify({targetURL:target==='phone'?prefs.phoneURL:prefs.plannerURL})});const el=document.getElementById('suitePairOutput');el.hidden=false;el.textContent=b.link||b.code;try{await navigator.clipboard.writeText(b.link||b.code);document.getElementById('suiteConnectionMessage').textContent='Private connection link copied. Open or paste it on the other device within 15 minutes.'}catch{document.getElementById('suiteConnectionMessage').textContent='Copy this private code and paste it on the other device within 15 minutes.'}return b}
-async function check(){if(checking||!adapter)return;checking=true;const label=document.getElementById('suiteConnectionStatus');try{status=await api('/suite/status');const pref=await api('/suite/preferences');prefsStamp=pref.updatedAt||0;if(pref.value)adapter.preferencesChanged?.(pref.value);if(label)label.textContent=status.suiteVersion==='2026.12.21.75'?'Worker contract verified · connected':'Connected · reported contract differs from this candidate';const wall=status.wall,stamp=Number(wall?.lastStateAt||wall?.ts||0),version=wall?.version;const detail=document.getElementById('suiteConnectionDetail');if(detail)detail.textContent=['AutoPilot v57.28-CANDIDATE','Worker '+(status.suiteVersion||'unknown'),status.agendaUpdatedAt?'Agenda synced '+new Date(status.agendaUpdatedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'No shared agenda published yet',version?'Wall last reported '+version:'Wall has not reported yet',stamp?'Wall last reported '+new Date(stamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''].filter(Boolean).join(' · ');adapter.statusChanged?.(status);}catch(e){if(label)label.textContent=navigator.onLine?'Needs attention · '+e.message:'Offline · saved information available'}finally{checking=false}}
+async function check(){if(checking||!adapter)return;checking=true;const label=document.getElementById('suiteConnectionStatus');try{status=await api('/suite/status');const pref=await api('/suite/preferences');prefsStamp=pref.updatedAt||0;if(pref.value)adapter.preferencesChanged?.(pref.value);if(label)label.textContent=status.delivery?.contract===1?'Delivery contract verified · connected':'Connected · legacy delivery checks';const wall=status.wall,stamp=Number(wall?.lastStateAt||wall?.ts||0),version=wall?.version;const detail=document.getElementById('suiteConnectionDetail');if(detail)detail.textContent=['AutoPilot v57.29-CANDIDATE','Worker '+(status.suiteVersion||'unknown'),status.agendaUpdatedAt?'Agenda synced '+new Date(status.agendaUpdatedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'No shared agenda published yet',version?'Wall last reported '+version:'Wall has not reported yet',stamp?'Wall last reported '+new Date(stamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''].filter(Boolean).join(' · ');adapter.statusChanged?.(status);}catch(e){if(label)label.textContent=navigator.onLine?'Needs attention · '+e.message:'Offline · saved information available'}finally{checking=false}}
 function mount(host,a){adapter=a;if(!host||document.getElementById('suiteConnections'))return;const h=document.createElement('section');h.id='suiteConnections';h.className='suite-card';h.innerHTML=`<div class="suite-heading"><h2>NONZERO devices &amp; shortcuts</h2><button type="button" id="suiteCheck">Check NONZERO status</button></div><p id="suiteConnectionStatus" role="status">Local mode · logging still works</p><p id="suiteConnectionDetail" class="suite-muted"></p><details><summary>Connect another device</summary><label>Connection link or code<input id="suitePairCode" autocomplete="off" type="password" placeholder="Paste from your connected device"></label><button id="suiteClaim" type="button">Connect this device</button><div class="suite-actions"><button type="button" id="suitePairPhone">Connect phone</button><button type="button" id="suitePairPlanner">Connect planner</button></div><p class="suite-muted">Links expire in 15 minutes. Use a separate link for each device.</p><p id="suitePairOutput" hidden class="suite-code"></p></details><details><summary>App shortcuts</summary><label>Phone app address<input id="suitePhoneURL" type="url" placeholder="https://…"></label><label>AutoPilot address<input id="suitePlannerURL" type="url" placeholder="https://…"></label><button type="button" id="suiteSaveLinks">Save shortcuts</button></details><p id="suiteConnectionMessage" role="status"></p>`;host.prepend(h);const prefs=a.getPreferences();for(const [id,k] of [['suitePhoneURL','phoneURL'],['suitePlannerURL','plannerURL']])document.getElementById(id).value=prefs[k]||'';const action=(id,fn)=>document.getElementById(id).onclick=async()=>{const b=document.getElementById(id);b.disabled=true;try{await fn()}catch(e){document.getElementById('suiteConnectionMessage').textContent=e.message}finally{b.disabled=false}};action('suiteCheck',check);action('suiteClaim',()=>claim(document.getElementById('suitePairCode').value).then(()=>{document.getElementById('suitePairCode').value='';document.getElementById('suiteConnectionMessage').textContent='Connected. Your saved workouts and approved plan are ready.'}));action('suitePairPhone',()=>createLink('phone'));action('suitePairPlanner',()=>createLink('planner'));action('suiteSaveLinks',()=>savePreferences({phoneURL:safeURL(document.getElementById('suitePhoneURL').value),plannerURL:safeURL(document.getElementById('suitePlannerURL').value)}).then(()=>{document.getElementById('suiteConnectionMessage').textContent='App shortcuts saved.'}));const fragment=location.hash;if(fragment.startsWith('#suite-connect=')){history.replaceState(null,'',location.pathname+location.search);claim(fragment.slice(15)).catch(e=>document.getElementById('suiteConnectionMessage').textContent=e.message)}else if(a.getConnection().endpoint)check();window.addEventListener('online',check);window.addEventListener('focus',check);setInterval(()=>{if(document.visibilityState==='visible'&&a.getConnection().endpoint)check()},300000)}
 function renderChanges(host,changes,request=background,onResolved=()=>adapter?.connected?.()){if(!host)return;host.innerHTML=changes.length?changes.map(c=>{const p=c.proposal||{},legs=p.transport||[],hasRide=legs.length>0,routeWarning=p.locationChanged?'Location changed. Confirm travel time before saving.':'Departure suggestions retain the previous travel buffer; confirm they still fit.';return `<article class="suite-change" data-change="${esc(c.id)}"><strong>${esc(c.title)} · ${c.kind==='canceled'?'Canceled':c.kind==='added'?'Added':'Changed'}</strong><p>${esc(c.feed)} · ${esc(c.date)}${c.before?' · '+esc(c.before.start)+'–'+esc(c.before.end||''):''}${c.after?' → '+esc(c.after.start)+'–'+esc(c.after.end||''):''}</p>${c.after?.location?'<p>'+esc(c.after.location)+'</p>':''}${c.kind==='canceled'?'<p>This removes the event and its rides from the approved agenda.</p>':`<details><summary>${hasRide?'Review driver and departure':'Set ride details'}</summary><p class="suite-muted">${esc(routeWarning)}</p><div class="suite-ride-fields">${(hasRide?legs:[{kind:'Drop',driver:'',departure24:''}]).map((l,i)=>`<div class="suite-ride" data-leg="${i}"><label>Ride<select class="suite-leg-kind"><option${l.kind==='Drop'?' selected':''}>Drop</option><option${l.kind==='Pickup'?' selected':''}>Pickup</option></select></label><label>Driver<input class="suite-leg-driver" value="${esc(l.driver||'')}" placeholder="Chris, Kira, or another ride"></label><label>Depart<input class="suite-leg-depart" type="time" value="${esc(l.departure24||'')}"></label></div>`).join('')}</div>${!hasRide?'<label><input class="suite-no-ride" type="checkbox"> No ride needed</label>':''}<label>Arrangement notes<input class="suite-ride-notes" maxlength="400" value="${esc(p.notes||'')}" placeholder="e.g. Will rides with Ben"></label></details>`}<div class="suite-actions"><button type="button" data-decision="apply">${c.kind==='canceled'?'Remove event and rides':hasRide&&!p.needsDeparture&&!p.locationChanged?'Apply suggested changes':'Save reviewed changes'}</button>${c.kind!=='canceled'?'<button type="button" data-decision="keep">Keep my arrangement</button>':''}</div><p class="suite-decision-status" role="status"></p></article>`}).join(''):'<p class="suite-muted">No calendar decisions waiting.</p>';host.querySelectorAll('[data-decision]').forEach(b=>b.onclick=async()=>{const row=b.closest('[data-change]'),c=changes.find(x=>x.id===row.dataset.change),message=row.querySelector('.suite-decision-status'),decision=b.dataset.decision;const noRide=row.querySelector('.suite-no-ride')?.checked===true,transport=noRide?[]:[...row.querySelectorAll('.suite-ride')].map(r=>({kind:r.querySelector('select').value,driver:r.querySelector('.suite-leg-driver').value.trim(),departure24:r.querySelector('.suite-leg-depart').value}));if(decision==='apply'&&c.kind!=='canceled'&&transport.some(l=>!l.driver||!l.departure24)){row.querySelector('details').open=true;message.textContent='Choose each driver and departure, or select No ride needed.';return}if(decision==='apply'&&c.proposal?.locationChanged&&!row.querySelector('details').open){row.querySelector('details').open=true;message.textContent='Confirm the departure time for the new location, then save.';return}row.querySelectorAll('button').forEach(x=>x.disabled=true);try{await request('/changes/resolve',{method:'POST',body:JSON.stringify({id:c.id,decision,transport,noRide,notes:row.querySelector('.suite-ride-notes')?.value||''})});message.textContent='Saved and published.';await onResolved();const fresh=await request('/changes');renderChanges(host,fresh.changes||[],request,onResolved)}catch(e){message.textContent=e.message;row.querySelectorAll('button').forEach(x=>x.disabled=false)}})}
 async function refreshChanges(){if(changesBusy)return;const host=document.getElementById('suiteChangeList');if(!host)return;changesBusy=true;try{const b=await background('/changes');renderChanges(host,b.changes||[]);const count=document.getElementById('suiteChangeCount');if(count)count.textContent=b.changes?.length?`${b.changes.length} to review`:''}catch(e){host.textContent=e.message}finally{changesBusy=false}}
@@ -5229,6 +5229,26 @@ function nonzeroAgendaComparable(agenda){
   return stable({...root,days:(Array.isArray(root.days)?root.days:[]).map(d=>{const {updatedAt,...day}=d;return day})});
 }
 function nonzeroAgendaFingerprint(agenda){return JSON.stringify(nonzeroAgendaComparable(agenda))}
+async function nonzeroAgendaDigest(fingerprint){
+  if(!globalThis.crypto?.subtle)return null;
+  try{return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(fingerprint))),x=>x.toString(16).padStart(2,'0')).join('')}catch{return null}
+}
+function unifiedDeliveryLabel(status,digest){
+  const d=status?.delivery;
+  if(d?.contract!==1||!digest)return null;
+  if(!status.agendaDigest)return {phase:'warn',message:'Not published · no cloud agenda for this account'};
+  if(status.agendaDigest!==digest)return {phase:'warn',message:'Local plan differs from published agenda · publish current plan'};
+  const age=Number.isFinite(d.ageMs)?Math.floor(d.ageMs/60000):null;
+  switch(d.phase){
+    case 'received':return {phase:'good',message:'Wall received current plan · physical display not verified'};
+    case 'awaiting-receipt':return {phase:'warn',message:'Cloud verified · waiting for Wall receipt'};
+    case 'wall-missing':return {phase:'warn',message:'Cloud verified · no Wall heartbeat recorded'};
+    case 'wall-stale':return {phase:'warn',message:'Cloud verified · Wall last reported '+(age??'?')+' min ago; check Wall connection'};
+    case 'wall-invalid':return {phase:'warn',message:'Cloud verified · invalid Wall heartbeat timestamp'};
+    case 'receipt-unsupported':return {phase:'warn',message:'Cloud verified · publication has no exact receipt identity'};
+    default:return {phase:'warn',message:'Cloud verified · Wall delivery unverified'};
+  }
+}
 async function nonzeroCloudRequest(path,opts={},cfg=nonzeroIntegrationConfig()){
   if(!/^https:\/\//i.test(cfg.endpoint))throw new Error('Enter the NONZERO Worker HTTPS URL.');
   if(cfg.key.length<16)throw new Error('Enter the NONZERO private sync key.');
@@ -5265,24 +5285,41 @@ function wallDeliveryLabel(record,status,wanted,now=Date.now()){
   if(!status?.publishId)return {phase:'warn',message:'Cloud matches current plan · Worker cannot confirm exact Wall receipt'};
   return {phase:'warn',message:'Cloud matches current plan · '+heartbeat.message+' · awaiting exact Wall receipt'};
 }
-let wallDeliveryBusy=false;
+let wallDeliveryBusy=false,wallReceiptTimer=0,wallReceiptAttempt=0,wallReceiptGeneration=0;
+const WALL_RECEIPT_RECHECK_MS=[15000,30000,60000,90000,120000,120000];
+function stopWallReceiptWatch(){clearTimeout(wallReceiptTimer);wallReceiptTimer=0;wallReceiptGeneration++;wallReceiptAttempt=0;}
+function watchWallReceipt(){
+  stopWallReceiptWatch();const generation=wallReceiptGeneration;
+  const next=()=>{
+    if(generation!==wallReceiptGeneration||wallReceiptAttempt>=WALL_RECEIPT_RECHECK_MS.length)return;
+    wallReceiptTimer=setTimeout(async()=>{
+      if(generation!==wallReceiptGeneration)return;wallReceiptTimer=0;
+      const result=await checkWallPublication({automatic:true});
+      if(generation!==wallReceiptGeneration)return;
+      if(result?.phase==='good'||result?.message?.includes('Local plan differs'))return;
+      next();
+    },WALL_RECEIPT_RECHECK_MS[wallReceiptAttempt++]);
+  };next();
+}
 function setWallDeliveryStatus(message,phase=''){
   const status=$('ccWallDelivery');if(status){status.textContent=message;status.dataset.phase=phase;}
 }
-async function checkWallPublication(){
+async function checkWallPublication({automatic=false}={}){
   if(wallDeliveryBusy)return;
   wallDeliveryBusy=true;const button=$('ccCheckWall');
   if(button)button.disabled=true;
-  setWallDeliveryStatus('Checking current plan and Wall receipt…');
+  if(!automatic)setWallDeliveryStatus('Checking current plan and Wall receipt…');
   try{
-    const cfg=nonzeroIntegrationConfig(), wanted=nonzeroAgendaFingerprint(buildNonzeroAgenda());
-    const record=await nonzeroCloudRequest('/suite/agenda',{},cfg);
+    const cfg=nonzeroIntegrationConfig(), wanted=nonzeroAgendaFingerprint(buildNonzeroAgenda()), digest=await nonzeroAgendaDigest(wanted);
     const status=await nonzeroCloudRequest('/suite/status',{},cfg);
+    let result=unifiedDeliveryLabel(status,digest);
+    if(!result){const record=await nonzeroCloudRequest('/suite/agenda',{},cfg);result=wallDeliveryLabel(record,status,wanted);}
     const current=nonzeroIntegrationConfig();
     if(current.endpoint!==cfg.endpoint||current.key!==cfg.key||nonzeroAgendaFingerprint(buildNonzeroAgenda())!==wanted){setWallDeliveryStatus('Plan or connection changed · check again','warn');return;}
-    const result=wallDeliveryLabel(record,status,wanted);
     setWallDeliveryStatus(result.message,result.phase);
-  }catch(e){setWallDeliveryStatus('Delivery unverified · '+e.message,'warn');}
+    if(__nonzeroDeliveryLog.phase==='sent')nonzeroDeliveryState('sent',result.message,result.phase);
+    return result;
+  }catch(e){const result={phase:'warn',message:'Delivery unverified · '+e.message};setWallDeliveryStatus(result.message,result.phase);return result;}
   finally{wallDeliveryBusy=false;if(button)button.disabled=false;}
 }
 async function testNonzeroIntegration(){
@@ -5291,8 +5328,9 @@ async function testNonzeroIntegration(){
     const cfg=nonzeroIntegrationConfig();const body=await nonzeroCloudRequest('/state',{},cfg);
     const rev=Number(body.revision||body.state?._meta?.revision||0);
     const status=await nonzeroCloudRequest('/suite/status',{},cfg);
-    const heartbeat=wallHeartbeatPresence(status);
-    const receipt=heartbeat.recent&&status?.publishId&&status.wall?.agendaReceipt?.publishId===status.publishId&&status.wall?.agendaReceipt?.updatedAt===status.agendaUpdatedAt;
+    const d=status?.delivery;
+    const heartbeat=d?.contract===1?{recent:d.presence==='recent',message:d.presence==='recent'?'Wall recently reported':d.presence==='missing'?'No Wall heartbeat recorded':d.presence==='stale'?'Wall heartbeat stale':'Wall heartbeat invalid'}:wallHeartbeatPresence(status);
+    const receipt=d?.contract===1?d.phase==='received':heartbeat.recent&&status?.publishId&&status.wall?.agendaReceipt?.publishId===status.publishId&&status.wall?.agendaReceipt?.updatedAt===status.agendaUpdatedAt;
     nonzeroStatus(`<strong>Cloud connected.</strong> Canonical NONZERO state is reachable${rev?` · revision ${rev}`:''}. ${heartbeat.message}. ${receipt?'Wall received the published agenda (screen not verified).':status.agendaUpdatedAt?'Agenda published; current Wall receipt unverified.':'No agenda published for this account.'}`,heartbeat.recent?'good':'warn');
     return true;
   }catch(e){nonzeroStatus(`<strong>Connection failed:</strong> ${esc(e.message)}`,'warn');return false}
@@ -5300,10 +5338,10 @@ async function testNonzeroIntegration(){
 // v57.17: A successful PUT is not proof that a wall rendered the schedule.
 // Always send the current agenda on a deliberate publish; retry after transient errors.
 let __nonzeroDeliveryLog={phase:'idle',time:null,message:'Not yet published in this session'};
-function nonzeroDeliveryState(phase,message){
-  __nonzeroDeliveryLog={phase,time:new Date().toISOString(),message};
+function nonzeroDeliveryState(phase,message,wallPhase=''){
+  __nonzeroDeliveryLog={phase,time:new Date().toISOString(),message,wallPhase};
   const el=$('v502PublishStatus');
-  if(el){el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.className='v502-publishstatus '+(phase==='error'?'warn':phase==='sent'?'good':'');el.textContent=message}
+  if(el){el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.className='v502-publishstatus '+(phase==='error'||wallPhase==='warn'?'warn':phase==='sent'?'good':'');el.textContent=message}
   if(phase==='error')console.warn('AutoPilot NONZERO delivery:',message);
 }
 async function publishNonzeroAgenda({silent=false,allowEmpty=false,background=false}={}){
@@ -5322,40 +5360,76 @@ async function publishNonzeroAgenda({silent=false,allowEmpty=false,background=fa
     if(!total&&!allowEmpty)throw new Error('No visible events. To intentionally clear the published schedule, use Publish agenda in Share and confirm the empty plan.');
     if(background && __nonzeroLastAgendaBinding===cfg.endpoint+'|'+cfg.key && __nonzeroLastAgendaFingerprint===nonzeroAgendaFingerprint(agenda) && !localStorage.getItem('autopilot.suite.agendaPending'))return true;
     nonzeroDeliveryState('sending',`Sending ${total} visible events across ${agenda.days.length} days to NONZERO…`);
+    stopWallReceiptWatch();
+    const wanted=nonzeroAgendaFingerprint(agenda),digest=await nonzeroAgendaDigest(wanted);
+    const readStatus=async()=>{for(let i=0;;i++){try{return await nonzeroCloudRequest('/suite/status',{},cfg)}catch(e){if(i>=2||(e.status&&e.status<500&&e.status!==408&&e.status!==429))throw e;await new Promise(r=>setTimeout(r,500*2**i));}}};
+    const initial=await readStatus();
+    const modern=initial.delivery?.contract===1&&!!digest;
     const publishId='ap-'+Date.now()+'-'+Math.random().toString(36).slice(2,9);
-    const written=await nonzeroCloudRequest('/suite/agenda',{method:'PUT',body:JSON.stringify({agenda,publishId})},cfg);
-    if(!written?.ok)throw new Error('Worker did not accept the agenda');
-    // Verify the dedicated suite record AND the canonical state consumed by NONZERO/Wall.
-    // A 200 response alone is not a user-visible publication receipt.
-    const wanted=nonzeroAgendaFingerprint(agenda);
-    let suiteVerified=false,canonicalVerified=false,receipt=null;
-    for(let attempt=0;attempt<4;attempt++){
-      suiteVerified=false;canonicalVerified=false;
-      try{
-        const suite=await nonzeroCloudRequest('/suite/agenda',{},cfg);
-        suiteVerified=Boolean(suite?.publishId===publishId&&suite?.agenda&&nonzeroAgendaFingerprint(suite.agenda)===wanted);
-        if(suiteVerified)receipt=suite;
-      }catch(e){if(attempt===3)console.warn('AutoPilot suite read-back failed:',e.message)}
-      if(suiteVerified){
-        try{
-          const x=await nonzeroCloudRequest('/state',{},cfg);
-          canonicalVerified=Boolean(x?.state?.autopilotAgenda&&nonzeroAgendaFingerprint(x.state.autopilotAgenda)===wanted);
-        }catch(e){if(attempt===3)console.warn('AutoPilot canonical read-back failed:',e.message)}
+    const binding=cfg.endpoint+'|'+cfg.key;
+    const stillCurrent=()=>{const c=nonzeroIntegrationConfig();return c.endpoint+'|'+c.key===binding&&nonzeroAgendaFingerprint(buildNonzeroAgenda())===wanted};
+    let delivery,receipt=null;
+    if(modern){
+      // One status read is enough when the cloud already holds the identical plan.
+      let status=initial;
+      if(initial.agendaDigest!==digest||!initial.publishId){
+        const payload=JSON.stringify({agenda,publishId,contract:1,base:{publishId:initial.publishId||null,updatedAt:initial.agendaUpdatedAt||0}});
+        let lastFailure=null;
+        for(let attempt=0;attempt<3;attempt++){
+          if(!stillCurrent())throw new Error('Plan or connection changed during publication; retry the current plan');
+          try{
+            const written=await nonzeroCloudRequest('/suite/agenda',{method:'PUT',body:payload},cfg);
+            if(!written?.ok||written.contract!==1||written.digest!==digest||!written.publishId)throw new Error('Worker did not confirm the publication identity');
+            lastFailure=null;break;
+          }catch(e){
+            lastFailure=e;
+            if(e.status&&e.status<500&&e.status!==408&&e.status!==429)throw e;
+            if(attempt===2)break;
+            await new Promise(r=>setTimeout(r,1000*2**attempt));
+            // A timeout may have happened after the Worker completed the write.
+            // Read-only recovery first; never overwrite a newer observed publication.
+            status=await readStatus();
+            if(status.agendaDigest===digest&&status.publishId){lastFailure=null;break;}
+            if(status.publishId!==initial.publishId||status.agendaUpdatedAt!==initial.agendaUpdatedAt)throw new Error('Another plan was published; review before retrying');
+          }
+        }
+        if(lastFailure)throw lastFailure;
+        // Exact digest read-back from the same isolated record overlaid by /state.
+        for(let i=0;i<3;i++){
+          status=await readStatus();
+          if(status.delivery?.contract===1&&status.agendaDigest===digest&&status.publishId)break;
+          if(i<2)await new Promise(r=>setTimeout(r,500*2**i));
+        }
+        if(status.delivery?.contract!==1||status.agendaDigest!==digest||!status.publishId)throw new Error('Cloud publication not yet confirmed; saved plan retained');
       }
-      if(suiteVerified&&canonicalVerified)break;
-      await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
+      delivery=unifiedDeliveryLabel(status,digest);
+    }else{
+      const written=await nonzeroCloudRequest('/suite/agenda',{method:'PUT',body:JSON.stringify({agenda,publishId})},cfg);
+      if(!written?.ok)throw new Error('Worker did not accept the agenda');
+      let suiteVerified=false,canonicalVerified=false;
+      for(let attempt=0;attempt<4;attempt++){
+        suiteVerified=false;canonicalVerified=false;
+        try{
+          const suite=await nonzeroCloudRequest('/suite/agenda',{},cfg);
+          suiteVerified=Boolean(suite?.publishId===publishId&&suite?.agenda&&nonzeroAgendaFingerprint(suite.agenda)===wanted);
+          if(suiteVerified)receipt=suite;
+          if(suiteVerified){const x=await nonzeroCloudRequest('/state',{},cfg);canonicalVerified=Boolean(x?.state?.autopilotAgenda&&nonzeroAgendaFingerprint(x.state.autopilotAgenda)===wanted);}
+        }catch{}
+        if(suiteVerified&&canonicalVerified)break;
+        await new Promise(r=>setTimeout(r,250*(attempt+1)));
+      }
+      if(!suiteVerified||!canonicalVerified)throw new Error('Legacy Worker read-back did not confirm the same agenda');
+      delivery={phase:'warn',message:'Cloud verified · Wall status unavailable'};
+      try{delivery=wallDeliveryLabel(receipt,await nonzeroCloudRequest('/suite/status',{},cfg),wanted)}catch{}
     }
-    if(!suiteVerified||!canonicalVerified){
-      // Preserve the original planned agenda and pending state for safe retry.
-      throw new Error('Worker accepted upload but NONZERO read-back did not confirm the same agenda. Check the NONZERO Sync Worker /suite/agenda contract and account key. Saved family plans remain intact.');
-    }
+    if(!stillCurrent())throw new Error('A newer local plan or connection is active; check the current plan');
     __nonzeroLastAgendaFingerprint=wanted;
-    __nonzeroLastAgendaBinding=cfg.endpoint+'|'+cfg.key;
+    __nonzeroLastAgendaBinding=binding;
     localStorage.removeItem('autopilot.suite.agendaPending');
-    let delivery={phase:'warn',message:'Cloud verified · Wall status unavailable; use Check Wall'};
-    try{const status=await nonzeroCloudRequest('/suite/status',{},cfg);delivery=wallDeliveryLabel(receipt,status,wanted);}catch{}
     const msg=`Verified in NONZERO cloud: ${total} visible events across ${agenda.days.length} dates. ${delivery.message}.`;
-    nonzeroDeliveryState('sent',msg);setWallDeliveryStatus(msg,delivery.phase);setTimeout(checkWallPublication,45000);if(!silent)nonzeroStatus('<strong>'+esc(msg)+'</strong>',delivery.phase);
+    nonzeroDeliveryState('sent',msg,delivery.phase);setWallDeliveryStatus(msg,delivery.phase);
+    if(delivery.phase!=='good')watchWallReceipt();
+    if(!silent)nonzeroStatus('<strong>'+esc(msg)+'</strong>',delivery.phase);
     return true;
   }catch(e){
     try{localStorage.setItem('autopilot.suite.agendaPending','1')}catch{}
@@ -5367,7 +5441,8 @@ async function publishNonzeroAgenda({silent=false,allowEmpty=false,background=fa
     if(__nonzeroPublishQueued){__nonzeroPublishQueued=false;scheduleNonzeroAgendaPublish(true)}
   }
 }
-window.addEventListener('online',()=>{if(localStorage.getItem('autopilot.suite.agendaPending')==='1')scheduleNonzeroAgendaPublish();});
+window.addEventListener('online',()=>{if(localStorage.getItem('autopilot.suite.agendaPending')==='1')scheduleNonzeroAgendaPublish(true);});
+window.addEventListener('focus',()=>{const cfg=nonzeroIntegrationConfig();if(cfg.endpoint&&cfg.key.length>=16&&!__nonzeroPublishing&&!wallReceiptTimer)void checkWallPublication({automatic:true});});
 function scheduleNonzeroAgendaPublish(force=false){
   const cfg=nonzeroIntegrationConfig();if(!force&&!cfg.auto)return;
   clearTimeout(__nonzeroPublishTimer);
@@ -6689,7 +6764,7 @@ async function publishNonzeroFromFinal(testOnly=false){
     // with a generic HTTP-accepted banner or rebuild the agenda for reporting.
     const delivery=__nonzeroDeliveryLog;
     const verified=ok&&delivery.phase==='sent';
-    if(verified)set('<b>'+esc(delivery.message)+'</b>','good');
+    if(verified)set('<b>'+esc(delivery.message)+'</b>',delivery.wallPhase==='warn'?'warn':'good');
     else set('<b>'+esc(delivery.message||'NONZERO publication could not be verified.')+'</b>','warn');
     return ok;
   }catch(e){console.error(e);set(`<b>Publish failed.</b> ${esc(e.message)} Existing NONZERO state was left intact.`,'warn');return false}
@@ -7911,7 +7986,7 @@ function renderToday(){const cc=$('apCommandCenter');if(!cc)return;const t=curre
 async function refreshShared(){if(refreshing||!connection().endpoint)return;refreshing=true;try{const b=await SuiteConnect.api('/state');if(b.state?.autopilotAgenda){window.__suitePublishedAgenda=b.state.autopilotAgenda}window.__suiteWorkoutState=b.state;renderToday()}catch{}finally{refreshing=false}}
 function preferencesChanged(value){preferences=value||{};const localStamp=Number(localStorage.getItem('autopilot.suite.mealsChangedAt')||0);if(value.mealHQ&&Number(value.mealsChangedAt||0)>localStamp){localStorage.setItem('autopilot.mealHQ.v1',JSON.stringify(value.mealHQ));localStorage.setItem('autopilot.suite.mealsChangedAt',String(value.mealsChangedAt));window.__suiteMeals?.reload?.()}renderToday();for(const [id,k] of [['suitePhoneURL','phoneURL'],['suitePlannerURL','plannerURL']])if($(id)&&document.activeElement!==$(id))$(id).value=preferences[k]||''}
 async function publishMeals(){try{const stamp=Number(localStorage.getItem('autopilot.suite.mealsChangedAt')||0),meals=JSON.parse(localStorage.getItem('autopilot.mealHQ.v1')||'{}');await SuiteConnect.savePreferences({mealHQ:meals,mealsChangedAt:stamp});localStorage.removeItem('autopilot.suite.mealsPending');window.__suitePublishedAgenda=null;await publishNonzeroAgenda({silent:true});window.__suiteBackground?.queue(true);renderToday()}catch{localStorage.setItem('autopilot.suite.mealsPending','1')}}
-function init(){SuiteConnect.mount($('v510Backstage')?.querySelector('.v510-drawerbody')||$('tab-settings')||$('v510SettingsHost'),{getConnection:connection,getPreferences:()=>preferences,applyConnection:c=>{$('nonzeroCloudEndpoint').value=c.endpoint;$('nonzeroSyncKey').value=c.syncKey;saveAllNow()},connected:async()=>{await refreshShared();await window.__suiteBackground?.refresh()},preferencesChanged,statusChanged:()=>refreshShared()});renderToday();window.addEventListener('suite-meals-change',()=>{clearTimeout(mealTimer);mealTimer=setTimeout(publishMeals,2500)});window.addEventListener('suite-plan-finalized',()=>{window.__suitePublishedAgenda=null;renderToday()});window.addEventListener('online',()=>{if(localStorage.getItem('autopilot.suite.mealsPending'))publishMeals();if(localStorage.getItem('autopilot.suite.agendaPending'))publishNonzeroAgenda({silent:true})});if(localStorage.getItem('autopilot.suite.mealsPending'))publishMeals();refreshShared()}
+function init(){SuiteConnect.mount($('v510Backstage')?.querySelector('.v510-drawerbody')||$('tab-settings')||$('v510SettingsHost'),{getConnection:connection,getPreferences:()=>preferences,applyConnection:c=>{$('nonzeroCloudEndpoint').value=c.endpoint;$('nonzeroSyncKey').value=c.syncKey;saveAllNow()},connected:async()=>{await refreshShared();await window.__suiteBackground?.refresh()},preferencesChanged,statusChanged:()=>refreshShared()});renderToday();window.addEventListener('suite-meals-change',()=>{clearTimeout(mealTimer);mealTimer=setTimeout(publishMeals,2500)});window.addEventListener('suite-plan-finalized',()=>{window.__suitePublishedAgenda=null;renderToday()});window.addEventListener('online',()=>{if(localStorage.getItem('autopilot.suite.mealsPending'))publishMeals();if(localStorage.getItem('autopilot.suite.agendaPending'))scheduleNonzeroAgendaPublish(true)});if(localStorage.getItem('autopilot.suite.mealsPending'))publishMeals();refreshShared()}
 window.__suitePlanner={renderToday,refreshShared};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();
 
 </script>
@@ -8408,7 +8483,7 @@ window.addEventListener('suite-meals-change',()=>{try{if(typeof finalData!=='und
 #apDinnerDialog::backdrop{background:#0b203b86}#apDinnerDialog .apd-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid #dde6ed;position:sticky;top:0;background:#fff;z-index:2}#apDinnerDialog h2{font-size:20px;margin:0}#apDinnerDialog .apd-sub{font-size:12px;color:#607488;margin:3px 0 0}#apDinnerDialog .apd-main{padding:12px 22px 22px;overflow:auto}#apDinnerDialog .apd-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(170px,2fr) minmax(170px,2fr) auto;gap:9px;align-items:center;border-bottom:1px solid #edf1f4;padding:10px 0}#apDinnerDialog .apd-row strong{font-size:12px}#apDinnerDialog select,#apDinnerDialog input{width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #c5d3dc;background:#fff;min-width:0;min-height:40px}#apDinnerDialog button{cursor:pointer;border:1px solid #b8c9d6;background:#f5f8fa;padding:10px 12px;border-radius:8px;font-weight:700}#apDinnerDialog .apd-save{background:#193f59;color:#fff;border-color:#193f59}#apDinnerDialog .apd-close{font-size:16px;padding:6px 12px}#apDinnerDialog #apDinnerResult{padding:8px 0;color:#24705c;min-height:20px}#apDinnerDialog .apd-tip{color:#596e7e;font-size:12px;margin:10px 0}#apDinnerShortcut[disabled]{opacity:.6}@media(max-width:720px){#apDinnerDialog .apd-row{grid-template-columns:1fr 1fr}#apDinnerDialog .apd-row strong{grid-column:1/-1}#apDinnerDialog .apd-row button{grid-column:1/-1}#apDinnerDialog .apd-head{padding:13px}#apDinnerDialog .apd-main{padding:12px}}
 </style>
 
-<script id="ap571ReleaseIdentity">(function(){const V='v57.28-CANDIDATE';function fix(){document.title='AutoPilot '+V+' — Family Planning';const w=document.getElementById('apWorkspaceVersion');if(w)w.textContent=V;document.querySelectorAll('.v500-brand span').forEach(x=>{if(/^v\d+\.\d+/.test(x.textContent.trim()))x.textContent=V});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix,{once:true});else fix()})();</script>
+<script id="ap571ReleaseIdentity">(function(){const V='v57.29-CANDIDATE';function fix(){document.title='AutoPilot '+V+' — Family Planning';const w=document.getElementById('apWorkspaceVersion');if(w)w.textContent=V;document.querySelectorAll('.v500-brand span').forEach(x=>{if(/^v\d+\.\d+/.test(x.textContent.trim()))x.textContent=V});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix,{once:true});else fix()})();</script>
 
 
 
@@ -8558,7 +8633,7 @@ function show(page,focusId){if(!titles[page])return;current=page;document.body.d
 function placeRecipes(){if(!ready)return;move('apFavoritesHQ','apRecipesContent');move('apDiscovery','apRecipesContent')}
 function placeMeals(){if(!ready)return;move('v524MealHQ','apMealsContent');const grocery=move('v524GroceryWrap','apGroceryContent');if(grocery){grocery.style.display='block';const text=$('v524GroceryText');if(text)text.textContent=window.__suiteMeals?.groceryText?.()||'';}move('v524TastePanel','apMealPreferences');if($('apMealPreferences')?.open)window.__suiteMeals?.renderPreferences?.();$('apMealsEmpty').hidden=Boolean($('v524MealHQ'));$('apGroceryEmpty').hidden=Boolean(grocery);placeRecipes();}
 function init(){if(ready)return;const oldNav=$('apCoreNavigation');if(!oldNav){setTimeout(init,20);return}document.body.classList.remove('ap-focus','ap-focus-plan','apw-logistics');document.body.classList.add('ap-simple');
-const root=document.createElement('div');root.id='apSimpleApp';root.innerHTML=`<header id="apAppHeader"><div class="ap-app-brand">AutoPilot <small>v57.28-CANDIDATE</small></div><nav id="apNavigation" aria-label="Main navigation">${Object.keys(titles).map(p=>`<button type="button" data-page="${p}" aria-current="${p==='plan'?'page':'false'}">${titles[p][0]}</button>`).join('')}</nav></header><div id="apRouteStatus" role="status" aria-live="polite"></div><main id="apPages">${Object.entries(titles).map(([p,t])=>`<section class="ap-page" id="apPage-${p}" data-app-page="${p}" ${p==='plan'?'':'hidden'}><div class="ap-page-heading"><h1>${t[0]}</h1><p>${t[1]}</p></div>${p==='meals'?'<div id="apMealsEmpty">Meals will appear here when the meal planner is ready.</div><div id="apMealsContent"></div><details class="ap-settings-group" id="apRecipeLibrary"><summary>Recipes &amp; family favorites</summary><div id="apRecipesContent"></div></details>':p==='groceries'?'<div id="apGroceryEmpty">Choose dinners in Meals to build your shopping list.</div><div id="apGroceryContent"></div>':p==='share'?'<p id="apShareEmpty" class="ap-notice">Build or open a saved plan before downloading its outputs. Long-range calendar export is available below.</p><section class="ap-share-card"><h2>Current plan</h2><div id="apPlanDownloads" class="ap-action-row"></div><div id="apShareMessage"></div><div id="apShareWall"></div></section><details id="apShareCalendar" class="ap-settings-group"><summary>Calendar export · choose any date range</summary></details><details id="apSharePhone" class="ap-settings-group"><summary>Preview phone agenda</summary></details>':p==='settings'?'<div id="apSettingsContent"></div>':''}</section>`).join('')}</main>`;
+const root=document.createElement('div');root.id='apSimpleApp';root.innerHTML=`<header id="apAppHeader"><div class="ap-app-brand">AutoPilot <small>v57.29-CANDIDATE</small></div><nav id="apNavigation" aria-label="Main navigation">${Object.keys(titles).map(p=>`<button type="button" data-page="${p}" aria-current="${p==='plan'?'page':'false'}">${titles[p][0]}</button>`).join('')}</nav></header><div id="apRouteStatus" role="status" aria-live="polite"></div><main id="apPages">${Object.entries(titles).map(([p,t])=>`<section class="ap-page" id="apPage-${p}" data-app-page="${p}" ${p==='plan'?'':'hidden'}><div class="ap-page-heading"><h1>${t[0]}</h1><p>${t[1]}</p></div>${p==='meals'?'<div id="apMealsEmpty">Meals will appear here when the meal planner is ready.</div><div id="apMealsContent"></div><details class="ap-settings-group" id="apRecipeLibrary"><summary>Recipes &amp; family favorites</summary><div id="apRecipesContent"></div></details>':p==='groceries'?'<div id="apGroceryEmpty">Choose dinners in Meals to build your shopping list.</div><div id="apGroceryContent"></div>':p==='share'?'<p id="apShareEmpty" class="ap-notice">Build or open a saved plan before downloading its outputs. Long-range calendar export is available below.</p><section class="ap-share-card"><h2>Current plan</h2><div id="apPlanDownloads" class="ap-action-row"></div><div id="apShareMessage"></div><div id="apShareWall"></div></section><details id="apShareCalendar" class="ap-settings-group"><summary>Calendar export · choose any date range</summary></details><details id="apSharePhone" class="ap-settings-group"><summary>Preview phone agenda</summary></details>':p==='settings'?'<div id="apSettingsContent"></div>':''}</section>`).join('')}</main>`;
 document.body.insertBefore(root,document.body.firstChild);oldNav.remove();$('apCoreNavMessage')?.remove();$('apFocusHeading')?.remove();$('apWorkflow')?.remove();$('apModuleStage')?.remove();
 move('v500App','apPage-plan');const vault=document.createElement('div');vault.id='apEngineControls';vault.hidden=true;document.body.append(vault);move('v502CycleBar','apEngineControls');
 // The old global toolbar and duplicate current-plan entry points are retired.
@@ -8658,7 +8733,7 @@ function refresh(){const list=cards();let attention=0,manual=0;const overrides=w
  if($('ap57ReviewLabel'))$('ap57ReviewLabel').textContent=filter==='attention'?(attention?'Days needing review':'No flagged days — view All days to inspect'):'Select a location or time to edit';
 }
 function init(){const stage=$('v500StageReview'),card=stage?.querySelector('.v500-card');if(!card||$('ap57Review'))return;
- const head=document.createElement('section');head.id='ap57Review';head.innerHTML='<div class="ap57-header"><div><h2 class="ap57-title">Review your family plan</h2><p class="ap57-sub">Review exceptions, make corrections, then finalize once.</p></div><span class="ap57-stat">v57.28-CANDIDATE</span></div><div id="ap57Stats" class="ap57-stats"></div><div class="ap57-tabs"><button type="button" data-ap57-filter="all" aria-pressed="true">All days</button><button type="button" data-ap57-filter="attention" aria-pressed="false">Needs attention</button></div><div id="ap57Status" class="ap57-banner" role="status" aria-live="polite">Draft ready</div><div id="ap57ReviewLabel" class="ap57-sub"></div>';card.prepend(head);
+ const head=document.createElement('section');head.id='ap57Review';head.innerHTML='<div class="ap57-header"><div><h2 class="ap57-title">Review your family plan</h2><p class="ap57-sub">Review exceptions, make corrections, then finalize once.</p></div><span class="ap57-stat">v57.29-CANDIDATE</span></div><div id="ap57Stats" class="ap57-stats"></div><div class="ap57-tabs"><button type="button" data-ap57-filter="all" aria-pressed="true">All days</button><button type="button" data-ap57-filter="attention" aria-pressed="false">Needs attention</button></div><div id="ap57Status" class="ap57-banner" role="status" aria-live="polite">Draft ready</div><div id="ap57ReviewLabel" class="ap57-sub"></div>';card.prepend(head);
  const foot=document.createElement('div');foot.id='ap57Footer';foot.className='ap57-footer';foot.innerHTML='<div><strong>Finalize your plan</strong><small id="apFinalHint">Every edit is preserved in your draft. Finalize will verify all changes.</small></div><button type="button" id="ap57Finalize">Finalize plan</button>';card.append(foot);
  head.addEventListener('click',e=>{const b=e.target.closest('[data-ap57-filter]');if(!b)return;filter=b.dataset.ap57Filter;head.querySelectorAll('[data-ap57-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));refresh()});
  $('ap57Finalize').onclick=async()=>{if(finalizing)return;error='';finalizing=true;status('Verifying edits and creating final snapshot…','busy');try{await window.AutoPilotPlanCommands.finalize();status('Final snapshot verified.','saved')}catch(err){error=err?.message||'Unknown finalization error';status('Finalization failed: '+error,'error');const banner=$('ap57Status');banner?.scrollIntoView?.({behavior:'smooth',block:'center'});window.dispatchEvent(new CustomEvent('ap:finalize-error',{detail:{message:error}}))}finally{finalizing=false;status(error?'Finalization failed: '+error:'Final snapshot verified.',error?'error':'saved')}};
@@ -8792,7 +8867,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 <script id="ap5710-reliability">
 (function(){'use strict';
-const mark=()=>{const head=document.querySelector('#ap57Review .ap57-stat');if(head)head.textContent='v57.28-CANDIDATE';const h=document.querySelector('#apFinalHint');if(h)h.textContent='Tap Finalize once; any save problem will appear above with recovery instructions.'};
+const mark=()=>{const head=document.querySelector('#ap57Review .ap57-stat');if(head)head.textContent='v57.29-CANDIDATE';const h=document.querySelector('#apFinalHint');if(h)h.textContent='Tap Finalize once; any save problem will appear above with recovery instructions.'};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mark);else mark();
 window.addEventListener('ap:finalize-error',e=>{const m=e.detail?.message||'';const status=document.getElementById('v500ReviewStatus');if(status){status.className='v500-status warn';status.textContent='Finalization did not complete: '+m+' Your edits remain in the draft. Review the highlighted error and retry.'}});
 // A one-time keydown commit makes desktop time editing work without requiring two clicks elsewhere.
