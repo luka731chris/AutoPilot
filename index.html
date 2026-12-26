@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <!-- AutoPilot v47.21: durable learned event rules + stable UID overrides + whole-day ride feasibility + immutable final snapshots -->
-<title>AutoPilot — Family Logistics Planner v57.26-CANDIDATE</title>
+<title>AutoPilot — Family Logistics Planner v57.27-CANDIDATE</title>
 <style>
 :root{
   --bg:#f5f7fa;--card:#fff;--text:#18212b;--muted:#6b7280;--line:#d8dee8;
@@ -1255,10 +1255,10 @@ body>.app-shell,body>.brand-watermark{display:none!important}
 #v500App .v507-event .ap-editday-actions button{display:inline-flex!important;visibility:visible!important;opacity:1!important;padding:8px 10px;min-height:34px;font:700 10px/1.25 system-ui,sans-serif;background:#f2f6f9;border:1px solid #b9cbd8;border-radius:7px;color:#1c354a;cursor:pointer}
 #v500App .v507-event .ap-editday-actions button.active{background:#deeee6;border-color:#77aa92;color:#154c36}
 #v500App .v507-event{overflow:visible!important}
-</style><meta name="autopilot-build" content="v57.26-WEEKEND-WALL-RECEIPT-20261226">
+</style><meta name="autopilot-build" content="v57.27-ACTIVE-PLAN-DATE-REPAIR-20261226">
 <script data-module="00_release_identity.js">
 (()=>{'use strict';
-const release=Object.freeze({version:'v57.26-CANDIDATE',build:'CALENDAR-SWITCHES-20261222',label:'AutoPilot v57.26-CANDIDATE'});
+const release=Object.freeze({version:'v57.27-CANDIDATE',build:'CALENDAR-SWITCHES-20261222',label:'AutoPilot v57.27-CANDIDATE'});
 function apply(){document.title='AutoPilot — Family Logistics Planner '+release.version;
  document.querySelectorAll('.v510-wordmark small').forEach(e=>{const v='Family Logistics Planner · '+release.version;if(e.textContent!==v)e.textContent=v});
  document.querySelectorAll('.v500-brand span').forEach(e=>{if(/^v\d/.test(e.textContent||''))e.textContent=release.version});
@@ -2003,7 +2003,7 @@ async function background(){throw Error('Background calendar sync is retired. Re
 async function claim(value){let code=String(value||'').trim();if(code.includes('#suite-connect='))code=decodeURIComponent(code.split('#suite-connect=')[1].split('&')[0]);let data;try{data=JSON.parse(atob(code))}catch{throw Error('Paste the connection link or code from your connected device.')}if(!/^https:\/\//.test(data.endpoint||'')||!/^[a-f0-9]{48}$/.test(data.token||''))throw Error('Invalid connection code');const r=await fetch(data.endpoint+'/suite/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:data.token})});const b=await r.json();if(!r.ok)throw Error(b.error||'Could not connect');delete b.backgroundEndpoint;delete b.backgroundKey;localStorage.setItem(LOCAL,JSON.stringify(b));adapter.applyConnection(b);await adapter.connected?.();await check();return b}
 async function savePreferences(patch){const latest=await api('/suite/preferences'),b=await api('/suite/preferences',{method:'PUT',body:JSON.stringify({preferences:patch,baseUpdatedAt:latest.updatedAt||0})});prefsStamp=b.updatedAt;adapter.preferencesChanged?.(b.value);return b}
 async function createLink(target){const c={...read(),...adapter.getConnection()},prefs=adapter.getPreferences();const b=await api('/suite/pair/create',{method:'POST',body:JSON.stringify({targetURL:target==='phone'?prefs.phoneURL:prefs.plannerURL})});const el=document.getElementById('suitePairOutput');el.hidden=false;el.textContent=b.link||b.code;try{await navigator.clipboard.writeText(b.link||b.code);document.getElementById('suiteConnectionMessage').textContent='Private connection link copied. Open or paste it on the other device within 15 minutes.'}catch{document.getElementById('suiteConnectionMessage').textContent='Copy this private code and paste it on the other device within 15 minutes.'}return b}
-async function check(){if(checking||!adapter)return;checking=true;const label=document.getElementById('suiteConnectionStatus');try{status=await api('/suite/status');const pref=await api('/suite/preferences');prefsStamp=pref.updatedAt||0;if(pref.value)adapter.preferencesChanged?.(pref.value);if(label)label.textContent=status.suiteVersion==='2026.12.21.75'?'Worker contract verified · connected':'Connected · reported contract differs from this candidate';const wall=status.wall,stamp=Number(wall?.lastStateAt||wall?.ts||0),version=wall?.version;const detail=document.getElementById('suiteConnectionDetail');if(detail)detail.textContent=['AutoPilot v57.26-CANDIDATE','Worker '+(status.suiteVersion||'unknown'),status.agendaUpdatedAt?'Agenda synced '+new Date(status.agendaUpdatedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'No shared agenda published yet',version?'Wall last reported '+version:'Wall has not reported yet',stamp?'Wall last reported '+new Date(stamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''].filter(Boolean).join(' · ');adapter.statusChanged?.(status);}catch(e){if(label)label.textContent=navigator.onLine?'Needs attention · '+e.message:'Offline · saved information available'}finally{checking=false}}
+async function check(){if(checking||!adapter)return;checking=true;const label=document.getElementById('suiteConnectionStatus');try{status=await api('/suite/status');const pref=await api('/suite/preferences');prefsStamp=pref.updatedAt||0;if(pref.value)adapter.preferencesChanged?.(pref.value);if(label)label.textContent=status.suiteVersion==='2026.12.21.75'?'Worker contract verified · connected':'Connected · reported contract differs from this candidate';const wall=status.wall,stamp=Number(wall?.lastStateAt||wall?.ts||0),version=wall?.version;const detail=document.getElementById('suiteConnectionDetail');if(detail)detail.textContent=['AutoPilot v57.27-CANDIDATE','Worker '+(status.suiteVersion||'unknown'),status.agendaUpdatedAt?'Agenda synced '+new Date(status.agendaUpdatedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'No shared agenda published yet',version?'Wall last reported '+version:'Wall has not reported yet',stamp?'Wall last reported '+new Date(stamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''].filter(Boolean).join(' · ');adapter.statusChanged?.(status);}catch(e){if(label)label.textContent=navigator.onLine?'Needs attention · '+e.message:'Offline · saved information available'}finally{checking=false}}
 function mount(host,a){adapter=a;if(!host||document.getElementById('suiteConnections'))return;const h=document.createElement('section');h.id='suiteConnections';h.className='suite-card';h.innerHTML=`<div class="suite-heading"><h2>NONZERO devices &amp; shortcuts</h2><button type="button" id="suiteCheck">Check NONZERO status</button></div><p id="suiteConnectionStatus" role="status">Local mode · logging still works</p><p id="suiteConnectionDetail" class="suite-muted"></p><details><summary>Connect another device</summary><label>Connection link or code<input id="suitePairCode" autocomplete="off" type="password" placeholder="Paste from your connected device"></label><button id="suiteClaim" type="button">Connect this device</button><div class="suite-actions"><button type="button" id="suitePairPhone">Connect phone</button><button type="button" id="suitePairPlanner">Connect planner</button></div><p class="suite-muted">Links expire in 15 minutes. Use a separate link for each device.</p><p id="suitePairOutput" hidden class="suite-code"></p></details><details><summary>App shortcuts</summary><label>Phone app address<input id="suitePhoneURL" type="url" placeholder="https://…"></label><label>AutoPilot address<input id="suitePlannerURL" type="url" placeholder="https://…"></label><button type="button" id="suiteSaveLinks">Save shortcuts</button></details><p id="suiteConnectionMessage" role="status"></p>`;host.prepend(h);const prefs=a.getPreferences();for(const [id,k] of [['suitePhoneURL','phoneURL'],['suitePlannerURL','plannerURL']])document.getElementById(id).value=prefs[k]||'';const action=(id,fn)=>document.getElementById(id).onclick=async()=>{const b=document.getElementById(id);b.disabled=true;try{await fn()}catch(e){document.getElementById('suiteConnectionMessage').textContent=e.message}finally{b.disabled=false}};action('suiteCheck',check);action('suiteClaim',()=>claim(document.getElementById('suitePairCode').value).then(()=>{document.getElementById('suitePairCode').value='';document.getElementById('suiteConnectionMessage').textContent='Connected. Your saved workouts and approved plan are ready.'}));action('suitePairPhone',()=>createLink('phone'));action('suitePairPlanner',()=>createLink('planner'));action('suiteSaveLinks',()=>savePreferences({phoneURL:safeURL(document.getElementById('suitePhoneURL').value),plannerURL:safeURL(document.getElementById('suitePlannerURL').value)}).then(()=>{document.getElementById('suiteConnectionMessage').textContent='App shortcuts saved.'}));const fragment=location.hash;if(fragment.startsWith('#suite-connect=')){history.replaceState(null,'',location.pathname+location.search);claim(fragment.slice(15)).catch(e=>document.getElementById('suiteConnectionMessage').textContent=e.message)}else if(a.getConnection().endpoint)check();window.addEventListener('online',check);window.addEventListener('focus',check);setInterval(()=>{if(document.visibilityState==='visible'&&a.getConnection().endpoint)check()},300000)}
 function renderChanges(host,changes,request=background,onResolved=()=>adapter?.connected?.()){if(!host)return;host.innerHTML=changes.length?changes.map(c=>{const p=c.proposal||{},legs=p.transport||[],hasRide=legs.length>0,routeWarning=p.locationChanged?'Location changed. Confirm travel time before saving.':'Departure suggestions retain the previous travel buffer; confirm they still fit.';return `<article class="suite-change" data-change="${esc(c.id)}"><strong>${esc(c.title)} · ${c.kind==='canceled'?'Canceled':c.kind==='added'?'Added':'Changed'}</strong><p>${esc(c.feed)} · ${esc(c.date)}${c.before?' · '+esc(c.before.start)+'–'+esc(c.before.end||''):''}${c.after?' → '+esc(c.after.start)+'–'+esc(c.after.end||''):''}</p>${c.after?.location?'<p>'+esc(c.after.location)+'</p>':''}${c.kind==='canceled'?'<p>This removes the event and its rides from the approved agenda.</p>':`<details><summary>${hasRide?'Review driver and departure':'Set ride details'}</summary><p class="suite-muted">${esc(routeWarning)}</p><div class="suite-ride-fields">${(hasRide?legs:[{kind:'Drop',driver:'',departure24:''}]).map((l,i)=>`<div class="suite-ride" data-leg="${i}"><label>Ride<select class="suite-leg-kind"><option${l.kind==='Drop'?' selected':''}>Drop</option><option${l.kind==='Pickup'?' selected':''}>Pickup</option></select></label><label>Driver<input class="suite-leg-driver" value="${esc(l.driver||'')}" placeholder="Chris, Kira, or another ride"></label><label>Depart<input class="suite-leg-depart" type="time" value="${esc(l.departure24||'')}"></label></div>`).join('')}</div>${!hasRide?'<label><input class="suite-no-ride" type="checkbox"> No ride needed</label>':''}<label>Arrangement notes<input class="suite-ride-notes" maxlength="400" value="${esc(p.notes||'')}" placeholder="e.g. Will rides with Ben"></label></details>`}<div class="suite-actions"><button type="button" data-decision="apply">${c.kind==='canceled'?'Remove event and rides':hasRide&&!p.needsDeparture&&!p.locationChanged?'Apply suggested changes':'Save reviewed changes'}</button>${c.kind!=='canceled'?'<button type="button" data-decision="keep">Keep my arrangement</button>':''}</div><p class="suite-decision-status" role="status"></p></article>`}).join(''):'<p class="suite-muted">No calendar decisions waiting.</p>';host.querySelectorAll('[data-decision]').forEach(b=>b.onclick=async()=>{const row=b.closest('[data-change]'),c=changes.find(x=>x.id===row.dataset.change),message=row.querySelector('.suite-decision-status'),decision=b.dataset.decision;const noRide=row.querySelector('.suite-no-ride')?.checked===true,transport=noRide?[]:[...row.querySelectorAll('.suite-ride')].map(r=>({kind:r.querySelector('select').value,driver:r.querySelector('.suite-leg-driver').value.trim(),departure24:r.querySelector('.suite-leg-depart').value}));if(decision==='apply'&&c.kind!=='canceled'&&transport.some(l=>!l.driver||!l.departure24)){row.querySelector('details').open=true;message.textContent='Choose each driver and departure, or select No ride needed.';return}if(decision==='apply'&&c.proposal?.locationChanged&&!row.querySelector('details').open){row.querySelector('details').open=true;message.textContent='Confirm the departure time for the new location, then save.';return}row.querySelectorAll('button').forEach(x=>x.disabled=true);try{await request('/changes/resolve',{method:'POST',body:JSON.stringify({id:c.id,decision,transport,noRide,notes:row.querySelector('.suite-ride-notes')?.value||''})});message.textContent='Saved and published.';await onResolved();const fresh=await request('/changes');renderChanges(host,fresh.changes||[],request,onResolved)}catch(e){message.textContent=e.message;row.querySelectorAll('button').forEach(x=>x.disabled=false)}})}
 async function refreshChanges(){if(changesBusy)return;const host=document.getElementById('suiteChangeList');if(!host)return;changesBusy=true;try{const b=await background('/changes');renderChanges(host,b.changes||[]);const count=document.getElementById('suiteChangeCount');if(count)count.textContent=b.changes?.length?`${b.changes.length} to review`:''}catch(e){host.textContent=e.message}finally{changesBusy=false}}
@@ -5170,12 +5170,20 @@ function buildNonzeroAgendaDay(p,date,updatedAt){
   const next=items.find(i=>i.showOnWall!==false&&i.time)||items.find(i=>i.showOnWall!==false)||null;
   const dinner=window.__suiteMeals?.forDate(date,p)||null,busyIntervals=p.onsite&&p.departHome!=null&&p.leaveWork!=null?[{start:NonZeroSuite.clock(p.departHome),end:NonZeroSuite.clock(Math.min(1439,Number(p.leaveWork)+(Number.isFinite(Number(p.commuteMinutes||p.commute))?Number(p.commuteMinutes||p.commute):75)))}]:[];return {date,weekend:p.weekend===true,updatedAt,status,items,dinner,busyIntervals,summary:{eventCount:items.length,conflictCount:conflicts},nextCriticalAction:next?{time:next.time,text:next.title}:null};
 }
-function buildNonzeroAgenda(){
+function buildNonzeroAgenda({localView=false}={}){
   AutoPilotWorkTime.normalize(typeof plans!=='undefined'&&Array.isArray(plans)?plans:[]);
   const date=todayIsoLocal(),updatedAt=Date.now();
   let all=(typeof plans!=='undefined'&&Array.isArray(plans)?plans:(Array.isArray(window.plans)?window.plans:[])).filter(Boolean);
-  if(localStorage.getItem('autopilot.v532.editMode')==='future'){
-    try{const live=JSON.parse(localStorage.getItem('autopilot.v532.livePlan.v1')||'null');if(Array.isArray(live?.plans)&&live.plans.length)all=live.plans.filter(Boolean)}catch{}
+  const slots=window.AutoPilotPlanSlots?.selected?.();
+  if(localView&&slots){
+    const current=slots.active?.plans||[],next=slots.upcoming?.plans||[];
+    const merged=new Map(next.map(p=>[p.dateStr,p]));for(const p of current)merged.set(p.dateStr,p);
+    all=[...merged.values()];
+  }else if(localStorage.getItem('autopilot.v532.editMode')==='future'){
+    // Never let an expired saved Live slot replace a date-valid active plan.
+    // Upcoming draft publication remains subject to the existing approved-future contract.
+    if(slots)all=slots.active?.plans||[];
+    else try{const live=JSON.parse(localStorage.getItem('autopilot.v532.livePlan.v1')||'null');if(Array.isArray(live?.plans)&&live.plans.some(p=>p.dateStr>=date))all=live.plans.filter(Boolean)}catch{}
   }
   const future=(()=>{try{return JSON.parse(localStorage.getItem('autopilot.background.approvedFuture')||'null')?.plans||[]}catch{return []}})(),map=new Map(all.map(p=>[p.dateStr,p]));for(const p of future)if(!map.has(p.dateStr))map.set(p.dateStr,p);
   // v57.5: guarantee Saturday/Sunday coverage from loaded calendars even in five-workday cycles.
@@ -5205,7 +5213,7 @@ function buildNonzeroAgenda(){
   return {...current,schema:2,updatedAt,days,range:days.length?{start:days[0].date,end:days[days.length-1].date}:null,source:'autopilot-v53.1'};
 }
 function currentLocalTimeline(now=new Date()){
-  const root=buildNonzeroAgenda(), t=NonZeroSuite.timeline(root,now);
+  const root=buildNonzeroAgenda({localView:true}), t=NonZeroSuite.timeline(root,now);
   const today=NonZeroSuite.dateKey(now);
   // An undated time is not midnight and is not an active timed commitment.
   // List it as a fallback when no earlier timed commitment remains.
@@ -7333,8 +7341,8 @@ if(window.__apV532DualPlan)return;window.__apV532DualPlan=true;
 const LIVE='autopilot.v532.livePlan.v1', FUTURE='autopilot.v532.futurePlan.v1', MODE='autopilot.v532.editMode', LEGACY='familyOptimizerV23.currentPlan.v1';
 const $=id=>document.getElementById(id), parse=x=>{try{return x?JSON.parse(x):null}catch{return null}}, clone=x=>JSON.parse(JSON.stringify(x));
 const isoDate=v=>{if(!v)return'';if(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}/.test(v))return v.slice(0,10);const d=v instanceof Date?v:new Date(v);if(isNaN(d))return'';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const today=()=>isoDate(new Date());
-const plansNow=()=>{try{return Array.isArray(window.plans)?window.plans:(typeof plans!=='undefined'&&Array.isArray(plans)?plans:[])}catch{return[]}};
+const today=()=>NonZeroSuite.dateKey();
+const plansNow=()=>{try{return typeof plans!=='undefined'&&Array.isArray(plans)?plans:(Array.isArray(window.plans)?window.plans:[])}catch{return[]}};
 const dateOf=p=>isoDate(p?.dateStr||p?.date);
 const range=c=>{const a=(c?.plans||[]).map(dateOf).filter(Boolean).sort();return {start:a[0]||'',end:a[a.length-1]||''}};
 const hasToday=c=>{const t=today(),r=range(c);return !!(r.start&&t>=r.start&&t<=r.end)};
@@ -7346,16 +7354,46 @@ function payloadFromRuntime(){const ps=plansNow();if(!ps.length)return null;retu
 function legacyCandidate(){return parse(localStorage.getItem(LEGACY))}
 function getLive(){return parse(localStorage.getItem(LIVE))}
 function getFuture(){return parse(localStorage.getItem(FUTURE))}
-function saveSlot(key,p){if(p?.plans?.length)localStorage.setItem(key,JSON.stringify(p))}
-function bootstrap(){
-  let live=getLive(), future=getFuture(), legacy=legacyCandidate();
-  if(!live&&legacy?.plans?.length)saveSlot(LIVE,legacy);
-  live=getLive();future=getFuture();
-  /* When an upcoming plan actually reaches today, promote it without deleting the older archive first. */
-  if(future?.plans?.length&&hasToday(future)&&!hasToday(live)){
-    saveSlot(LIVE,{...future,promotedAt:new Date().toISOString()});localStorage.removeItem(FUTURE);setMode('live');
-  }
+const ARCHIVE='autopilot.v5727.planArchive.';
+const sameRange=(a,b)=>{const x=range(a),y=range(b);return !!x.start&&x.start===y.start&&x.end===y.end};
+function selectSlots(candidates,t=today()){
+  const rows=candidates.filter(c=>Array.isArray(c?.plans)&&c.plans.length&&range(c).start);
+  const newer=(a,b)=>a===candidates[0]?-1:b===candidates[0]?1:String(b.savedAt||'').localeCompare(String(a.savedAt||''));
+  const dateSort=(a,b)=>range(b).start.localeCompare(range(a).start)||newer(a,b);
+  // Candidate order is canonical runtime, Live, Upcoming, legacy. Stable sort keeps
+  // the canonical source for an identical date range.
+  return {
+    active:rows.filter(c=>hasTodayAt(c,t)).sort(dateSort)[0]||null,
+    upcoming:rows.filter(c=>range(c).start>t).sort((a,b)=>range(a).start.localeCompare(range(b).start)||newer(a,b))[0]||null,
+    previous:rows.filter(c=>range(c).end<t).sort((a,b)=>range(b).end.localeCompare(range(a).end))[0]||null
+  };
 }
+function hasTodayAt(c,t){const r=range(c);return !!r.start&&r.start<=t&&t<=r.end}
+function selectedSlots(){const ps=plansNow();const runtime=ps.length?{plans:ps,cycleDays:Number(localStorage.getItem('autopilot.cycleDays')||10)}:null;return selectSlots([runtime,getLive(),getFuture(),legacyCandidate()])}
+function archiveSnapshot(c){
+  if(!c?.plans?.length)return;
+  const r=range(c),content=JSON.stringify(c);
+  // A stable content fingerprint avoids repeated archive copies on timer ticks.
+  let h=2166136261;for(let i=0;i<content.length;i++)h=Math.imul(h^content.charCodeAt(i),16777619);
+  let key=ARCHIVE+r.start+'.'+r.end+'.'+(h>>>0).toString(16);
+  if(localStorage.getItem(key)===content)return;
+  if(localStorage.getItem(key)!=null)key+='.'+Date.now();
+  localStorage.setItem(key,content);
+  if(localStorage.getItem(key)!==content)throw new Error('Plan archive verification failed');
+}
+function saveSlot(key,p){
+  if(!p?.plans?.length)return false;
+  const old=parse(localStorage.getItem(key));
+  if(old&&sameRange(old,p)&&JSON.stringify(old.plans)===JSON.stringify(p.plans))return true;
+  if(old?.plans?.length&&!sameRange(old,p))archiveSnapshot(old);
+  localStorage.setItem(key,JSON.stringify(p));return true;
+}
+function bootstrap(){
+  // Active/upcoming is a date-based view, not a destructive storage migration.
+  // Opening a promoted plan restores its canonical runtime; no timer changes mode.
+  return selectedSlots();
+}
+window.AutoPilotPlanSlots={selected:selectedSlots,select:selectSlots};
 function restore(c,m){
   if(!c?.plans?.length)return false;
   try{
@@ -7373,11 +7411,28 @@ function restore(c,m){
     setTimeout(refreshHome,100);return true;
   }catch(e){console.error('AutoPilot v53.3 restore failed',e);return false}
 }
-function preserveRuntime(){const p=payloadFromRuntime();if(!p)return;saveSlot(mode()==='future'?FUTURE:LIVE,p)}
+function preserveRuntime(){
+  const p=payloadFromRuntime();if(!p)return;
+  const r=range(p),t=today();if(!r.start)return;
+  try{
+    if(r.end<t){
+      // An expired runtime may remain loaded after a future cycle becomes current.
+      // Never let it overwrite a current or future slot.
+      const old=getLive();if(old&&sameRange(old,p))saveSlot(LIVE,p);
+      return;
+    }
+    if(r.start>t)saveSlot(FUTURE,p);
+    else{
+      const old=getLive();
+      if(old&&hasTodayAt(old,t)&&range(old).start>r.start&&!sameRange(old,p))return;
+      saveSlot(LIVE,p);
+    }
+  }catch(e){console.warn('AutoPilot plan preservation deferred; existing plan retained',e)}
+}
 function startFuture(){
   /* Freeze the plan currently on screen into Live before opening a new planning workspace. */
   if(mode()==='live')preserveRuntime();
-  const legacy=legacyCandidate();if(!getLive()&&legacy?.plans?.length)saveSlot(LIVE,legacy);
+  const legacy=legacyCandidate();if(!getLive()&&legacy?.plans?.length){try{saveSlot(LIVE,legacy)}catch(e){console.warn('Existing plan preserved',e)}}
   setMode('future');
   const st=$('v500StageStart');if(typeof stage==='function')stage(1);else if(st){document.querySelectorAll('.v500-stage').forEach(x=>x.classList.remove('on'));st.classList.add('on')}
   const d=new Date();d.setDate(d.getDate()+1);const v=isoDate(d),inp=$('v500StartDate');if(inp)inp.value=v;
@@ -7392,17 +7447,24 @@ function ensureHome(){
   const cc=$('apCommandCenter'), nav=$('v510Journey');
   if(cc?.parentNode)cc.insertAdjacentElement('afterend',host);else if(nav?.parentNode)nav.insertAdjacentElement('afterend',host);else document.body.prepend(host);
 }
+let homeSignature='';
 function refreshHome(){
-  ensureHome();const h=$('v532PlanHome'),l=getLive(),f=getFuture(),lm=mode();
-  h.innerHTML=`<div class="v532-home-head"><div><div class="v532-home-k">PLAN HOME</div><h2>${hasToday(l)?'Today is protected in Current Plan':'Current & upcoming plans'}</h2><p>Use Current Plan for the schedule you are living now. Build an Upcoming Plan separately for the next 5 or 10 workdays.</p></div><div class="v532-home-actions"><button class="primary" id="v532CurrentBtn" ${l?.plans?.length?'':'disabled'}>VIEW CURRENT PLAN</button><button class="future" id="v532FutureBtn" ${f?.plans?.length?'':'disabled'}>VIEW UPCOMING PLAN</button><button id="v532ReplanBtn">PLAN FUTURE PERIOD</button></div></div><div class="v532-plan-slots"><div class="v532-slot live ${l?.plans?.length?'':'empty'}"><small>CURRENT / LIVE</small><strong>${l?.plans?.length?rangeText(l):'No current plan saved'}</strong><span>${l?.plans?.length?(hasToday(l)?'Includes today · protected while you re-plan':'Saved current plan'):'Build or restore a plan to create this slot.'}</span></div><div class="v532-slot upcoming ${f?.plans?.length?'':'empty'}"><small>UPCOMING</small><strong>${f?.plans?.length?rangeText(f):'No future plan yet'}</strong><span>${f?.plans?.length?'Independent draft · does not overwrite Current Plan':'Use Plan Future Period when you are ready.'}</span></div></div>`;
-  $('v532CurrentBtn').onclick=()=>restore(getLive(),'live');$('v532FutureBtn').onclick=()=>restore(getFuture(),'future');$('v532ReplanBtn').onclick=startFuture;
+  ensureHome();const h=$('v532PlanHome'),slots=selectedSlots(),l=slots.active,f=slots.upcoming,previous=slots.previous;
+  const signature=JSON.stringify([today(),range(l),range(f),range(previous),mode()]);
+  if(homeSignature!==signature||!$('v532CurrentBtn')){
+    homeSignature=signature;
+    h.innerHTML=`<div class="v532-home-head"><div><h2>Current &amp; upcoming plans</h2><p>${l?'Your active plan covers today.':f?'No active plan for today. Your next saved period begins '+fmt(range(f).start)+'.':'No saved plan covers today.'}</p></div><div class="v532-home-actions"><button class="primary" id="v532CurrentBtn" ${l?'':'disabled'}>VIEW ACTIVE PLAN</button><button class="future" id="v532FutureBtn" ${f?'':'disabled'}>VIEW UPCOMING PLAN</button><button id="v532ReplanBtn">PLAN FUTURE PERIOD</button></div></div><div class="v532-plan-slots"><div class="v532-slot live ${l?'':'empty'}"><small>ACTIVE</small><strong>${l?rangeText(l):'No active plan'}</strong><span>${l?'Includes today':previous?'Previous plan (expired): '+rangeText(previous):'Plan the current period when ready.'}</span></div><div class="v532-slot upcoming ${f?'':'empty'}"><small>UPCOMING</small><strong>${f?rangeText(f):'No upcoming plan'}</strong><span>${f?'Begins '+fmt(range(f).start):'Use Plan Future Period when ready.'}</span></div></div>`;
+    $('v532CurrentBtn').onclick=()=>restore(selectedSlots().active,'live');
+    $('v532FutureBtn').onclick=()=>restore(selectedSlots().upcoming,'future');
+    $('v532ReplanBtn').onclick=startFuture;
+  }
   const actions=document.querySelector('#v510Journey .v510-actions');if(actions&&!$('v532ReplanToolbar')){const b=document.createElement('button');b.id='v532ReplanToolbar';b.textContent='PLAN FUTURE';b.onclick=startFuture;actions.appendChild(b)}
-  const old=$('v527CurrentPlanButton');if(old){old.textContent='CURRENT PLAN';old.onclick=()=>restore(getLive(),'live');old.disabled=!l?.plans?.length}
+  const old=$('v527CurrentPlanButton');if(old){old.textContent='CURRENT PLAN';old.onclick=()=>restore(selectedSlots().active,'live');old.disabled=!l?.plans?.length}
 }
 function allActs(p){const list=[...(Array.isArray(p?.activities)?p.activities:[]),...(Array.isArray(p?.contextActivities)?p.contextActivities:[]),...(Array.isArray(p?.events)?p.events:[])];const seen=new Set();return list.filter(a=>{const k=[a?.start,a?.end,a?.title||a?.summary,a?.child||a?.person,a?.location].join('|');if(seen.has(k))return false;seen.add(k);return a?.showOnWall!==false})}
 const mins=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null};
 const clock=m=>m==null?'':new Date(2000,0,1,Math.floor(m/60)%24,m%60).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-function commandPlans(){const l=getLive(),f=getFuture(),t=today();if(l?.plans?.some(p=>dateOf(p)===t))return l.plans;if(f?.plans?.some(p=>dateOf(p)===t))return f.plans;return plansNow()}
+function commandPlans(){const s=selectedSlots();return s.active?.plans||s.upcoming?.plans||[]}
 function upcomingTimeline(){const t=currentLocalTimeline();return {active:t.current,next:t.next,later:t.later}}
 function tlLabel(x,fallback){return NonZeroSuite.eventLabel(x,fallback)}
 function refreshCommandCenter(){window.__suitePlanner?.renderToday?.()}
@@ -7412,12 +7474,13 @@ function simplifyStart(){
 function init(){
   bootstrap();
   /* The original v52.7 interval may keep rewriting its legacy current-plan key. v53.2 owns the user-facing slots separately. */
-  setTimeout(()=>{const rt=payloadFromRuntime();if(rt&&mode()==='live'&&!getLive())saveSlot(LIVE,rt);refreshHome();simplifyStart();refreshCommandCenter()},250);
+  setTimeout(()=>{preserveRuntime();refreshHome();simplifyStart();refreshCommandCenter()},250);
   setInterval(()=>{preserveRuntime();bootstrap();refreshHome();refreshCommandCenter()},1800);
   document.addEventListener('click',e=>{
-    const b=e.target.closest('#v500StartNext');if(b&&mode()==='future')setTimeout(()=>{const p=payloadFromRuntime();if(p)saveSlot(FUTURE,p);refreshHome()},2500);
+    const b=e.target.closest('#v500StartNext');if(b)setTimeout(()=>{preserveRuntime();refreshHome()},2500);
     if(e.target.closest('#v502RestartCycle,#v510StartOver,.v504-newcycle,#newCycleBtn')){e.preventDefault();e.stopImmediatePropagation();startFuture()}
   },true);
+  window.addEventListener('ap57:plan',e=>{if(e.detail?.type==='finalized'){preserveRuntime();refreshHome();refreshCommandCenter()}});
   window.addEventListener('pagehide',preserveRuntime);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
@@ -7801,7 +7864,7 @@ const KEY='autopilot.v531.commandCenter', CHANGE='autopilot.v531.lastDigest';
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>new Date(), iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}, min=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null}, clock=m=>m==null?'':new Date(2000,0,1,Math.floor(m/60)%24,m%60).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 function phase(){const d=now(),m=d.getHours()*60+d.getMinutes();if(m<360)return'Night';if(m<570)return'Morning launch';if(m<930)return'Workday';if(m<1110)return'Arrival + family logistics';if(m<1290)return'Evening reset';return'Night';}
-function allPlans(){try{return Array.isArray(window.plans)?window.plans:typeof plans!=='undefined'&&Array.isArray(plans)?plans:[]}catch{return[]}}
+function allPlans(){try{return window.AutoPilotPlanSlots?.selected?.().active?.plans||(typeof plans!=='undefined'&&Array.isArray(plans)?plans:Array.isArray(window.plans)?window.plans:[])}catch{return[]}}
 function dateKey(p){try{if(p?.dateStr)return String(p.dateStr).slice(0,10);if(p?.date instanceof Date)return iso(p.date);if(p?.date)return String(p.date).slice(0,10)}catch{}return''}
 function acts(p){return Array.isArray(p?.activities)?p.activities:Array.isArray(p?.events)?p.events:[]}
 function owner(a){try{return typeof safeOwner==='function'?safeOwner(a):a.child||a.person||a.owner||''}catch{return a.child||a.person||a.owner||''}}
@@ -8228,11 +8291,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (()=>{'use strict';if(window.__apV555Transfer)return;window.__apV555Transfer=true;
 const NAME='AutoPilot Logistics Transfer', KIND='autopilot-logistics-snapshot',VERSION=1;
 const PLAN_KEYS=['autopilot.v532.livePlan.v1','autopilot.v532.futurePlan.v1','autopilot.v532.editMode','familyOptimizerV23.currentPlan.v1','familyOptimizerV23.cycle','familyOptimizerV23.v500FinalSnapshot','familyOptimizerV23.v4732PendingEdits','familyOptimizerV23.v500DailyText','familyOptimizerV23.v500RawText','familyOptimizerV23.v507TenDayEdits','familyOptimizerV23.v490DailyText','familyOptimizerV23.v490RawText','familyOptimizerV23.v490FinalSnapshot','familyOptimizerV23.wallVisibility.v1','autopilot.publishedVisibility.v1','autopilot.attendance.notGoing.v1','autopilot.cycleDays'];
-const safeKeys=()=>{const names=new Set(PLAN_KEYS);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&/^(autopilot|familyOptimizerV23)\./.test(k)&&/(visibility|notgoing|not.going|attendance|pendingedit|manual|override|finalsnapshot|approvedfuture)/i.test(k))names.add(k)}return [...names].sort()};
+const safeKeys=()=>{const names=new Set(PLAN_KEYS);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&/^(autopilot|familyOptimizerV23)\./.test(k)&&/(visibility|notgoing|not.going|attendance|pendingedit|manual|override|finalsnapshot|approvedfuture|planarchive)/i.test(k))names.add(k)}return [...names].sort()};
 const j=raw=>{try{return JSON.parse(raw)}catch{return null}};
 function capture(){const entries={};for(const key of safeKeys()){const val=localStorage.getItem(key);if(val!==null)entries[key]=val}return {kind:KIND,version:VERSION,exportedAt:new Date().toISOString(),source:document.title,entries}}
 function summarize(snapshot){const e=snapshot.entries||{}, get=k=>j(e[k]);const candidates=[get('autopilot.v532.livePlan.v1'),get('autopilot.v532.futurePlan.v1'),get('familyOptimizerV23.currentPlan.v1')].filter(x=>Array.isArray(x?.plans)&&x.plans.length);const cycle=get('familyOptimizerV23.cycle');const counts=candidates.map(x=>x.plans.length);const plans=candidates.flatMap(x=>x.plans);const dates=plans.map(p=>String(p.dateStr||p.date||'').slice(0,10)).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)).sort();return {plans:counts.reduce((a,b)=>a+b,0),range:dates.length?dates[0]+' through '+dates.at(-1):'Not available',assignments:plans.reduce((a,p)=>a+(Array.isArray(p.assignments)?p.assignments.length:0),0),cycle:!!cycle,final:!!e['familyOptimizerV23.v500FinalSnapshot'],keys:Object.keys(e).length}}
-function validate(x){if(!x||x.kind!==KIND||x.version!==VERSION||!x.entries||Array.isArray(x.entries)||typeof x.entries!=='object')throw Error('This is not an AutoPilot logistics transfer file. Use Export Logistics Snapshot, not the regular backup.');const keys=Object.keys(x.entries);if(keys.length>80)throw Error('Unexpected number of fields.');if(!keys.every(k=>safeKeys().includes(k)||/^(autopilot|familyOptimizerV23)\./.test(k)&&/(visibility|notgoing|not.going|attendance|pendingedit|manual|override|finalsnapshot|approvedfuture)/i.test(k)))throw Error('The file contains unsupported storage fields.');for(const [k,v]of Object.entries(x.entries)){if(typeof v!=='string'||v.length>8000000)throw Error('An imported field is invalid or too large: '+k)}const stats=summarize(x);if(!stats.plans&&!stats.final&&!stats.cycle)throw Error('No saved logistics plan was found in this file.');return stats}
+function validate(x){if(!x||x.kind!==KIND||x.version!==VERSION||!x.entries||Array.isArray(x.entries)||typeof x.entries!=='object')throw Error('This is not an AutoPilot logistics transfer file. Use Export Logistics Snapshot, not the regular backup.');const keys=Object.keys(x.entries);if(keys.length>80)throw Error('Unexpected number of fields.');if(!keys.every(k=>safeKeys().includes(k)||/^(autopilot|familyOptimizerV23)\./.test(k)&&/(visibility|notgoing|not.going|attendance|pendingedit|manual|override|finalsnapshot|approvedfuture|planarchive)/i.test(k)))throw Error('The file contains unsupported storage fields.');for(const [k,v]of Object.entries(x.entries)){if(typeof v!=='string'||v.length>8000000)throw Error('An imported field is invalid or too large: '+k)}const stats=summarize(x);if(!stats.plans&&!stats.final&&!stats.cycle)throw Error('No saved logistics plan was found in this file.');return stats}
 function download(data,name){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000)}
 function mount(){if(document.getElementById('apPlanTransfer'))return;const host=document.createElement('section');host.id='apPlanTransfer';host.innerHTML='<div class="ap-transfer-toolbar">Logistics · Transfer between versions</div><h3>Import Previous Logistics Plan</h3><p>Restore reviewed drivers, attendance, publication choices and saved plans without replacing your dinners or grocery lists.</p><div class="ap-transfer-actions"><button type="button" id="apTransferSaved">Find existing saved plan</button><button type="button" id="apTransferImport" class="secondary">Import transfer file</button><button type="button" id="apTransferExport" class="secondary">Export logistics snapshot</button></div><input type="file" id="apTransferFile" accept=".json,application/json"><div id="apTransferReport" class="ap-transfer-report" aria-live="polite">No transfer has been applied. Your current plans are unchanged.</div><div id="apTransferPreview"></div>';
 const target=document.getElementById('v532PlanHome')||document.getElementById('v510Journey')||document.getElementById('tab-plan');if(target?.parentElement)target.insertAdjacentElement('afterend',host);else document.body.prepend(host);
@@ -8333,7 +8396,7 @@ window.addEventListener('suite-meals-change',()=>{try{if(typeof finalData!=='und
 #apDinnerDialog::backdrop{background:#0b203b86}#apDinnerDialog .apd-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid #dde6ed;position:sticky;top:0;background:#fff;z-index:2}#apDinnerDialog h2{font-size:20px;margin:0}#apDinnerDialog .apd-sub{font-size:12px;color:#607488;margin:3px 0 0}#apDinnerDialog .apd-main{padding:12px 22px 22px;overflow:auto}#apDinnerDialog .apd-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(170px,2fr) minmax(170px,2fr) auto;gap:9px;align-items:center;border-bottom:1px solid #edf1f4;padding:10px 0}#apDinnerDialog .apd-row strong{font-size:12px}#apDinnerDialog select,#apDinnerDialog input{width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #c5d3dc;background:#fff;min-width:0;min-height:40px}#apDinnerDialog button{cursor:pointer;border:1px solid #b8c9d6;background:#f5f8fa;padding:10px 12px;border-radius:8px;font-weight:700}#apDinnerDialog .apd-save{background:#193f59;color:#fff;border-color:#193f59}#apDinnerDialog .apd-close{font-size:16px;padding:6px 12px}#apDinnerDialog #apDinnerResult{padding:8px 0;color:#24705c;min-height:20px}#apDinnerDialog .apd-tip{color:#596e7e;font-size:12px;margin:10px 0}#apDinnerShortcut[disabled]{opacity:.6}@media(max-width:720px){#apDinnerDialog .apd-row{grid-template-columns:1fr 1fr}#apDinnerDialog .apd-row strong{grid-column:1/-1}#apDinnerDialog .apd-row button{grid-column:1/-1}#apDinnerDialog .apd-head{padding:13px}#apDinnerDialog .apd-main{padding:12px}}
 </style>
 
-<script id="ap571ReleaseIdentity">(function(){const V='v57.26-CANDIDATE';function fix(){document.title='AutoPilot '+V+' — Family Planning';const w=document.getElementById('apWorkspaceVersion');if(w)w.textContent=V;document.querySelectorAll('.v500-brand span').forEach(x=>{if(/^v\d+\.\d+/.test(x.textContent.trim()))x.textContent=V});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix,{once:true});else fix()})();</script>
+<script id="ap571ReleaseIdentity">(function(){const V='v57.27-CANDIDATE';function fix(){document.title='AutoPilot '+V+' — Family Planning';const w=document.getElementById('apWorkspaceVersion');if(w)w.textContent=V;document.querySelectorAll('.v500-brand span').forEach(x=>{if(/^v\d+\.\d+/.test(x.textContent.trim()))x.textContent=V});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix,{once:true});else fix()})();</script>
 
 
 
@@ -8483,7 +8546,7 @@ function show(page,focusId){if(!titles[page])return;current=page;document.body.d
 function placeRecipes(){if(!ready)return;move('apFavoritesHQ','apRecipesContent');move('apDiscovery','apRecipesContent')}
 function placeMeals(){if(!ready)return;move('v524MealHQ','apMealsContent');const grocery=move('v524GroceryWrap','apGroceryContent');if(grocery){grocery.style.display='block';const text=$('v524GroceryText');if(text)text.textContent=window.__suiteMeals?.groceryText?.()||'';}move('v524TastePanel','apMealPreferences');if($('apMealPreferences')?.open)window.__suiteMeals?.renderPreferences?.();$('apMealsEmpty').hidden=Boolean($('v524MealHQ'));$('apGroceryEmpty').hidden=Boolean(grocery);placeRecipes();}
 function init(){if(ready)return;const oldNav=$('apCoreNavigation');if(!oldNav){setTimeout(init,20);return}document.body.classList.remove('ap-focus','ap-focus-plan','apw-logistics');document.body.classList.add('ap-simple');
-const root=document.createElement('div');root.id='apSimpleApp';root.innerHTML=`<header id="apAppHeader"><div class="ap-app-brand">AutoPilot <small>v57.26-CANDIDATE</small></div><nav id="apNavigation" aria-label="Main navigation">${Object.keys(titles).map(p=>`<button type="button" data-page="${p}" aria-current="${p==='plan'?'page':'false'}">${titles[p][0]}</button>`).join('')}</nav></header><div id="apRouteStatus" role="status" aria-live="polite"></div><main id="apPages">${Object.entries(titles).map(([p,t])=>`<section class="ap-page" id="apPage-${p}" data-app-page="${p}" ${p==='plan'?'':'hidden'}><div class="ap-page-heading"><h1>${t[0]}</h1><p>${t[1]}</p></div>${p==='meals'?'<div id="apMealsEmpty">Meals will appear here when the meal planner is ready.</div><div id="apMealsContent"></div><details class="ap-settings-group" id="apRecipeLibrary"><summary>Recipes &amp; family favorites</summary><div id="apRecipesContent"></div></details>':p==='groceries'?'<div id="apGroceryEmpty">Choose dinners in Meals to build your shopping list.</div><div id="apGroceryContent"></div>':p==='share'?'<p id="apShareEmpty" class="ap-notice">Build or open a saved plan before downloading its outputs. Long-range calendar export is available below.</p><section class="ap-share-card"><h2>Current plan</h2><div id="apPlanDownloads" class="ap-action-row"></div><div id="apShareMessage"></div><div id="apShareWall"></div></section><details id="apShareCalendar" class="ap-settings-group"><summary>Calendar export · choose any date range</summary></details><details id="apSharePhone" class="ap-settings-group"><summary>Preview phone agenda</summary></details>':p==='settings'?'<div id="apSettingsContent"></div>':''}</section>`).join('')}</main>`;
+const root=document.createElement('div');root.id='apSimpleApp';root.innerHTML=`<header id="apAppHeader"><div class="ap-app-brand">AutoPilot <small>v57.27-CANDIDATE</small></div><nav id="apNavigation" aria-label="Main navigation">${Object.keys(titles).map(p=>`<button type="button" data-page="${p}" aria-current="${p==='plan'?'page':'false'}">${titles[p][0]}</button>`).join('')}</nav></header><div id="apRouteStatus" role="status" aria-live="polite"></div><main id="apPages">${Object.entries(titles).map(([p,t])=>`<section class="ap-page" id="apPage-${p}" data-app-page="${p}" ${p==='plan'?'':'hidden'}><div class="ap-page-heading"><h1>${t[0]}</h1><p>${t[1]}</p></div>${p==='meals'?'<div id="apMealsEmpty">Meals will appear here when the meal planner is ready.</div><div id="apMealsContent"></div><details class="ap-settings-group" id="apRecipeLibrary"><summary>Recipes &amp; family favorites</summary><div id="apRecipesContent"></div></details>':p==='groceries'?'<div id="apGroceryEmpty">Choose dinners in Meals to build your shopping list.</div><div id="apGroceryContent"></div>':p==='share'?'<p id="apShareEmpty" class="ap-notice">Build or open a saved plan before downloading its outputs. Long-range calendar export is available below.</p><section class="ap-share-card"><h2>Current plan</h2><div id="apPlanDownloads" class="ap-action-row"></div><div id="apShareMessage"></div><div id="apShareWall"></div></section><details id="apShareCalendar" class="ap-settings-group"><summary>Calendar export · choose any date range</summary></details><details id="apSharePhone" class="ap-settings-group"><summary>Preview phone agenda</summary></details>':p==='settings'?'<div id="apSettingsContent"></div>':''}</section>`).join('')}</main>`;
 document.body.insertBefore(root,document.body.firstChild);oldNav.remove();$('apCoreNavMessage')?.remove();$('apFocusHeading')?.remove();$('apWorkflow')?.remove();$('apModuleStage')?.remove();
 move('v500App','apPage-plan');const vault=document.createElement('div');vault.id='apEngineControls';vault.hidden=true;document.body.append(vault);move('v502CycleBar','apEngineControls');
 // The old global toolbar and duplicate current-plan entry points are retired.
@@ -8583,7 +8646,7 @@ function refresh(){const list=cards();let attention=0,manual=0;const overrides=w
  if($('ap57ReviewLabel'))$('ap57ReviewLabel').textContent=filter==='attention'?(attention?'Days needing review':'No flagged days — view All days to inspect'):'Select a location or time to edit';
 }
 function init(){const stage=$('v500StageReview'),card=stage?.querySelector('.v500-card');if(!card||$('ap57Review'))return;
- const head=document.createElement('section');head.id='ap57Review';head.innerHTML='<div class="ap57-header"><div><h2 class="ap57-title">Review your family plan</h2><p class="ap57-sub">Review exceptions, make corrections, then finalize once.</p></div><span class="ap57-stat">v57.26-CANDIDATE</span></div><div id="ap57Stats" class="ap57-stats"></div><div class="ap57-tabs"><button type="button" data-ap57-filter="all" aria-pressed="true">All days</button><button type="button" data-ap57-filter="attention" aria-pressed="false">Needs attention</button></div><div id="ap57Status" class="ap57-banner" role="status" aria-live="polite">Draft ready</div><div id="ap57ReviewLabel" class="ap57-sub"></div>';card.prepend(head);
+ const head=document.createElement('section');head.id='ap57Review';head.innerHTML='<div class="ap57-header"><div><h2 class="ap57-title">Review your family plan</h2><p class="ap57-sub">Review exceptions, make corrections, then finalize once.</p></div><span class="ap57-stat">v57.27-CANDIDATE</span></div><div id="ap57Stats" class="ap57-stats"></div><div class="ap57-tabs"><button type="button" data-ap57-filter="all" aria-pressed="true">All days</button><button type="button" data-ap57-filter="attention" aria-pressed="false">Needs attention</button></div><div id="ap57Status" class="ap57-banner" role="status" aria-live="polite">Draft ready</div><div id="ap57ReviewLabel" class="ap57-sub"></div>';card.prepend(head);
  const foot=document.createElement('div');foot.id='ap57Footer';foot.className='ap57-footer';foot.innerHTML='<div><strong>Finalize your plan</strong><small id="apFinalHint">Every edit is preserved in your draft. Finalize will verify all changes.</small></div><button type="button" id="ap57Finalize">Finalize plan</button>';card.append(foot);
  head.addEventListener('click',e=>{const b=e.target.closest('[data-ap57-filter]');if(!b)return;filter=b.dataset.ap57Filter;head.querySelectorAll('[data-ap57-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));refresh()});
  $('ap57Finalize').onclick=async()=>{if(finalizing)return;error='';finalizing=true;status('Verifying edits and creating final snapshot…','busy');try{await window.AutoPilotPlanCommands.finalize();status('Final snapshot verified.','saved')}catch(err){error=err?.message||'Unknown finalization error';status('Finalization failed: '+error,'error');const banner=$('ap57Status');banner?.scrollIntoView?.({behavior:'smooth',block:'center'});window.dispatchEvent(new CustomEvent('ap:finalize-error',{detail:{message:error}}))}finally{finalizing=false;status(error?'Finalization failed: '+error:'Final snapshot verified.',error?'error':'saved')}};
@@ -8717,7 +8780,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 <script id="ap5710-reliability">
 (function(){'use strict';
-const mark=()=>{const head=document.querySelector('#ap57Review .ap57-stat');if(head)head.textContent='v57.26-CANDIDATE';const h=document.querySelector('#apFinalHint');if(h)h.textContent='Tap Finalize once; any save problem will appear above with recovery instructions.'};
+const mark=()=>{const head=document.querySelector('#ap57Review .ap57-stat');if(head)head.textContent='v57.27-CANDIDATE';const h=document.querySelector('#apFinalHint');if(h)h.textContent='Tap Finalize once; any save problem will appear above with recovery instructions.'};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mark);else mark();
 window.addEventListener('ap:finalize-error',e=>{const m=e.detail?.message||'';const status=document.getElementById('v500ReviewStatus');if(status){status.className='v500-status warn';status.textContent='Finalization did not complete: '+m+' Your edits remain in the draft. Review the highlighted error and retry.'}});
 // A one-time keydown commit makes desktop time editing work without requiring two clicks elsewhere.
